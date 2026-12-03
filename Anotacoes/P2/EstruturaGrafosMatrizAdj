@@ -76,3 +76,58 @@ void reachR(Graph G, vertex v){
         }
     }
 }
+
+static int cnt;
+int pre[100];
+
+static void dfsR(Graph G, vertex v){
+    pre[v] = cnt++;
+    for (int i = 0; i < G->V; ++i){
+        if (G->adj[v][i] == 1 && pre[i] == -1){
+            dfsR(G, i);
+        }
+    }
+}
+
+void GRAPHdfs(Graph G){
+    cnt = 0;
+    for (vertex w = 0; w < G->V; ++w){
+        pre[w] = -1;
+    }
+    for (vertex v = 0; v < G->V; ++v){
+        if (pre[v] == -1)
+        dfsR(G, v);
+    }
+}
+
+static void bfsR(Graph G, vertex fila[], int ini, int fim){
+    if (ini == fim) return;
+
+    vertex v = fila[ini];
+
+    for (vertex w = 0; w < G->V; ++w){
+        if (G->adj[v][w] == 1 && pre[w] == -1){
+            pre[w] = cnt++;
+            fila[fim++] = w;
+        }
+    }
+
+    bfsR(G, fila, ini + 1, fim);
+}
+
+void GRAPHbfs(Graph G){
+    vertex fila[G->V];
+    cnt = 0;
+
+    for (vertex v = 0; v < G->V; ++v){
+        pre[v] = -1;
+    }
+
+    for (vertex v = 0; v < G->V; ++v){
+        if (pre[v] == -1){
+            pre[v] = cnt++;
+            fila[0] = v;
+            bfsR(G, fila, 0, 1);
+        }
+    }
+}

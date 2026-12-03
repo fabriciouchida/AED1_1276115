@@ -58,3 +58,40 @@ void reachR(Graph G, vertex v ){
     for (link a = G->adj[v]; a != NULL; a = a->next)
         if(visited[a->w] == 0) reachR(G, a->w);
 }
+
+static int cnt;
+int pre[100];
+
+void GRAPHdfs(Graph G){
+    cnt = 0;
+    for (vertex w = 0; w < G->V; ++w){
+        pre[w] = -1;
+    }
+    for (vertex v = 0; v < G->V; ++v){
+        if (pre[v] = -1)
+        dfsR(G, v);
+    }
+}
+
+static void dfsR(Graph G, vertex v){
+    pre[v] = cnt++;
+    for (link a = G->adj[v]; a != NULL; a = a->next){
+        vertex w = a->w;
+        if (pre[w] == -1){
+            dfsR(G, w);
+        }
+    }
+}
+
+void QUEUEinit(){
+
+}
+
+/*prova:
+    Grafos
+    Arvores
+    Ponteiros
+    Análise de tempo de execução*/
+
+//Exame 14/12, toda matéria
+//Exercícios estar pronto para segunda!!
