@@ -1,0 +1,62 @@
+#include <stdio.h>
+
+
+typedef struct cel{
+    int conteudo;
+    struct cel *esq;
+    struct cel *pai;
+    struct cel *dir;
+} Nó;
+//endereço de uma árvore binária é o endereço de sua raiz
+typedef Nó *arvore;
+
+/* Recebe uma árvore binária r e imprime o conteúdo
+* de seus nós em ordem e-r-d. */
+void EsquerdaRaizDireita(arvore r){
+    if (r != NULL){
+        EsquerdaRaizDireita(r->esq);
+        printf("%d", r->conteudo);
+        EsquerdaRaizDireita(r->dir);
+    }
+}
+
+void ERDIterativa (arvore r){ //O(n) tempo de processamento  e O(h) memória
+    Nó *p[100]/*pilha que simula recursão*/, *x;//vertice sendo visitado
+    int t = 0; //mantém o topo da pilha
+    x = r;
+    while (x != NULL || t > 0){
+        if (x != NULL){
+            p[t++] = x;
+            x = x->esq;
+        }
+        else{
+            x = p[t--];
+            printf("%d", x->conteudo);
+            x = x->dir;
+        }
+    }
+}
+
+int Altura (arvore r){
+    if (r == NULL){
+        return -1;
+    }
+    int he = Altura(r->esq);
+    int hd = Altura(r->dir);
+    if (he>hd) return hd+1;
+    if (hd>he) return he+1;
+}
+
+Nó *Seguinte(Nó *x){
+    if(x->dir != NULL){
+        Nó *y = x->dir;
+        while (y->esq != NULL){
+            y = y->esq;
+        }
+        return y;
+    }
+    while (x->pai != NULL && x->pai->dir == x){
+        x = x->pai;
+    return x->pai;
+    } 
+}

@@ -1,0 +1,60 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+#define vertex int
+static int visited[100];
+
+typedef struct graph{
+    int V;
+    int A;
+    link *adj;
+} *Graph; 
+
+typedef struct node *link;
+
+struct node{
+    vertex w;
+    link next;
+};
+
+link NEWnode (vertex v, link next){
+    link a = malloc(sizeof(struct node));
+    a->w = v;
+    a->next = next;
+    return a;
+}
+
+Graph GRAPHinit( int V){
+    Graph G = malloc(sizeof(*G));
+    G->V = V;
+    G->A = 0;
+    G->adj = malloc(V*sizeof(link));
+    for(vertex w = 0; w < V; ++w){
+        G->adj[w] = NULL;
+    }
+    return G;
+}
+
+void GRAPHinsertArc(Graph G, vertex v, vertex w){
+    for(link a = G->adj[v]; a != NULL; a = a->next){
+        if(a->w == w)return;
+    }
+    G->adj[v] = NEWnode(w,G->adj[v]);
+    G->adj++;
+}
+
+bool GRAPHreach(Graph G, vertex s, vertex t){
+    for (vertex v = 0; v < G->V; ++v){
+        visited[v] = 0;
+    }
+    reachR(G, s);
+    if (visited[t] == 0) return false;
+    else return true;
+}
+
+void reachR(Graph G, vertex v ){
+    visited[v] = 1;
+    for (link a = G->adj[v]; a != NULL; a = a->next)
+        if(visited[a->w] == 0) reachR(G, a->w);
+}

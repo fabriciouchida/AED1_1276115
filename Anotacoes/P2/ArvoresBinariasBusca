@@ -1,0 +1,78 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct cel{
+    int chave;
+    int conteúdo;
+    struct cel *esq;
+    struct cel *dir;
+} Nó;
+
+typedef Nó *árvore;
+
+Nó *Busca(árvore r, int ChaveBuscada){
+    if(r == NULL || r->chave == ChaveBuscada){
+        return r;
+    }
+    if(r->chave > ChaveBuscada){
+        return Busca(r->esq, ChaveBuscada);
+    }
+    if(r->chave < ChaveBuscada){
+        return Busca(r->dir, ChaveBuscada);
+    }
+
+}
+
+árvore BuscaI(árvore r, int ChaveBuscada){
+    while(r != NULL && r->chave != ChaveBuscada){
+        if(r->chave > ChaveBuscada) r = r->esq;
+        else r = r->dir;
+    }
+    return r;
+
+}
+
+árvore Insere(árvore *r, Nó *novo){
+    Nó *f, *PaiDaNovaRaiz;
+    if (r == NULL) return novo;
+    f = r;
+    while(f != NULL){
+        PaiDaNovaRaiz = f;
+        if(f->chave > novo->chave) f = f->esq;
+        else f = f->dir;
+    }
+    if (PaiDaNovaRaiz->chave > novo->chave) PaiDaNovaRaiz->esq = novo;
+    else PaiDaNovaRaiz->dir = novo;
+    return r;
+    
+}
+
+árvore RemoveRaiz(árvore r){
+    Nó *PaiDaNovaRaiz, *NovaRaiz;
+    if (r->esq == NULL) NovaRaiz = r->dir;
+    else {
+        PaiDaNovaRaiz = r;
+        NovaRaiz = r->esq;
+        while (NovaRaiz->dir != NULL)
+        {
+            PaiDaNovaRaiz = NovaRaiz;
+            NovaRaiz = NovaRaiz->dir;
+        }
+        if (PaiDaNovaRaiz != r){
+            PaiDaNovaRaiz->dir = NovaRaiz->esq;
+            NovaRaiz->esq = r->esq;
+        }
+        NovaRaiz->dir = r->dir;
+        
+    }
+    free(r);
+    return(NovaRaiz);
+}
+
+int main(){
+    int k;
+    Nó *novo;
+    novo = malloc(sizeof(Nó)); 
+    novo->chave = k;
+    novo->dir = novo->esq = NULL;
+}
