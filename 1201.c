@@ -2,8 +2,8 @@
 Disciplina  : Algortimo e Estrutura de Dados 2026S1
 Nome        : <<<Fabrício Ribeiro Uchida>>>
 Linguagem   : C
-Problema    : https://judge.beecrowd.com/pt/problems/view/<<1062>>
-Data        : 11/10/2026
+Problema    : https://judge.beecrowd.com/pt/problems/view/<<1201>>
+Data        : 04/12/2026
 Objetivo    : Fazer várias operações de BST (Binary Search Tree)
 Dificuldade : Se trata de um algoritmo trabalhoso, mas não é dificil
 Uso de IA   : Não utilizada, exceto no commit
