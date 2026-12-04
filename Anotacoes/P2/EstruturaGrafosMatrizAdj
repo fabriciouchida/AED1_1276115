@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <limits.h>
 
 #define vertex int
 
@@ -21,9 +22,9 @@ Graph GraphINIT(int v){
 }
 
 int **MATRIXint(int r, int c, int val){
-    int **m = malloc(r*sizeof(int *));
+    int **m = (int*) malloc(r*sizeof(int));
     for (vertex i = 0; i < r; i++){
-        m[i] = malloc(c*sizeof(int *));
+        m[i] = (int*) malloc(c*sizeof(int *));
     }
     for (vertex j = 0; j < r; j++){
         for (vertex i = 0; i < c; i++){
@@ -100,6 +101,9 @@ void GRAPHdfs(Graph G){
     }
 }
 
+static int cnt;
+int pre[100];
+
 static void bfsR(Graph G, vertex fila[], int ini, int fim){
     if (ini == fim) return;
 
@@ -125,9 +129,67 @@ void GRAPHbfs(Graph G){
 
     for (vertex v = 0; v < G->V; ++v){
         if (pre[v] == -1){
+            int ini = 0;
+            int fim = 0;
             pre[v] = cnt++;
             fila[0] = v;
-            bfsR(G, fila, 0, 1);
+            //bfsR(G, fila, 0, 1);
+            while (ini<fim){
+
+                vertex v = fila[ini];
+
+                for(vertex w = 0; w < G->V; ++w){
+                    pre[w] = cnt++;
+                    fila[fim++] = w;
+                }
+            }
         }
+    }
+}
+
+void GRAPHdijkiastra(Graph G, int w[100][100], vertex s){
+    int dist[G->V];
+    bool visited[G->V];
+
+    for (vertex v = 0; v < G->V; v++){
+        dist[v] = INT_MAX;
+        visited[v] = false;
+    }
+
+    dist[s] = 0;
+
+    for (vertex i = 0; i < G->V; ++i){
+        int menor = INT_MAX;
+        vertex v = -1;
+
+
+        for (vertex u = 0; u < G->V; ++u){
+            if (!visited[u] && dist[u] < menor){
+                menor = dist[u];
+                v = u;
+            }
+        }
+        if (v == -1){
+            break;
+        }
+
+        visited[v] = true;
+
+        for (vertex u; u < G->V; ++u){
+
+            if(G->adj[v][u] == 1 && !visited[u]){
+
+                if(dist[v] + w[v][u] < dist[u]){
+                    dist[u] = dist[v] + w[u][v];
+                }
+            }
+        }
+    }
+
+    for(vertex j = 0; j < G->V; ++j){
+        if (dist[j] == INT_MAX)
+            printf("%d: infinito\n", j);
+        else
+            printf("%d: %d\n", j, dist[j]);
     }
 }

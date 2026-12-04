@@ -15,6 +15,7 @@ typedef struct node *link;
 
 struct node{
     vertex w;
+    int custo;
     link next;
 };
 
@@ -41,7 +42,7 @@ void GRAPHinsertArc(Graph G, vertex v, vertex w){
         if(a->w == w)return;
     }
     G->adj[v] = NEWnode(w,G->adj[v]);
-    G->adj++;
+    G->A++;
 }
 
 bool GRAPHreach(Graph G, vertex s, vertex t){
@@ -68,7 +69,7 @@ void GRAPHdfs(Graph G){
         pre[w] = -1;
     }
     for (vertex v = 0; v < G->V; ++v){
-        if (pre[v] = -1)
+        if (pre[v] == -1)
         dfsR(G, v);
     }
 }
@@ -83,9 +84,133 @@ static void dfsR(Graph G, vertex v){
     }
 }
 
-void QUEUEinit(){
+typedef struct filaNo {
+    int v;
+    struct filaNo *prox;
+} FilaNo;
 
+typedef struct {
+    FilaNo *ini;
+    FilaNo *fim;
+} Fila;
+
+void enfileira(Fila *f, int v) {
+    FilaNo *novo = malloc(sizeof *novo);
+    novo->v = v;
+    novo->prox = NULL;
+
+    if (f->fim == NULL)
+        f->ini = novo;
+    else
+        f->fim->prox = novo;
+
+    f->fim = novo;
 }
+
+int desenfileira(Fila *f) {
+    FilaNo *removido = f->ini;
+    int v = removido->v;
+
+    f->ini = removido->prox;
+    if (f->ini == NULL)
+        f->fim = NULL;
+
+    free(removido);
+    return v;
+}
+
+void bfsR(Graph G, Fila *f, bool visitado[]) {
+    if (f->ini == NULL)
+        return;
+
+    int v = desenfileira(f);
+    printf("%d ", v);
+
+    for (link a = G->adj[v]; a != NULL; a = a->next) {
+        int w = a->w;
+
+        if (!visitado[w]) {
+            visitado[w] = true;  // marcar ao enfileirar evita duplicatas
+            enfileira(f, w);
+        }
+    }
+
+    bfsR(G, f, visitado);
+}
+
+void GRAPHbfs(Graph G, int origem) {
+    bool visitado[G->V];  // requer C99 ou posterior
+    for (int v = 0; v < G->V; v++)
+        visitado[v] = false;
+
+    Fila f = {NULL, NULL};
+    visitado[origem] = true;
+    enfileira(&f, origem);
+
+    //bfsR(G, &f, visitado);
+    while (f.ini != NULL){
+        int v = desenfileira(&f);
+        printf("%d", f);
+
+        for (link a = G->adj[v]; a != NULL; a->next){
+            int w = a->w;
+
+            if(!visitado[w]){
+                visitado[w] = true;
+                enfileira(&f, w);
+            }
+        }
+    }
+}
+
+int menorDistancia(int dist[], bool visitado[], int V){
+
+    int menor = INT_MAX;
+    int indice = -1;
+
+    for (int v = 0; v < V; v++){
+        menor = dist[v];
+        indice = v;
+    }
+
+    return indice;
+}
+
+void Djikiastra(Graph G, int origem){
+    int dist[G->V];
+    int pai[G->V];
+
+    bool visitado[G->V];
+
+    for(int v = 0; v < G->V; v++){
+        dist[v] = INT_MAX;
+        pai[v] = -1;
+        visitado[v] = false;
+
+    }
+
+    dist[origem] = 0;
+
+    for(int i = 0; i < G->V; i++){
+        int v = menorDistancia(dist[v],visitado,G->V);
+        if (v = -1){
+            break;
+        }
+        visitado[v] = true;
+
+        for(link a = G->adj[v]; a != NULL; a = a->next){
+            int w = a->w;
+            int custo = a->custo;
+
+            if(!visitado[v] && dist != INT_MAX && dist[v] + custo < dist[w]){
+                dist[w] = dist[v] + custo;
+                pai[w] = v;
+            }
+        }
+    }
+     
+}
+
 
 /*prova:
     Grafos
