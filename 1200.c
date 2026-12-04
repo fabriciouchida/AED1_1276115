@@ -16,7 +16,7 @@ typedef struct No {
     char info;
     struct No *esq;
     struct No *dir;
-} No;
+} No;//estrutura basica no
 
 No *criarNo(char x) {
     No *novo = (No *) malloc(sizeof(No));
@@ -52,7 +52,7 @@ void imprimir(char x, int *primeiro) {
     *primeiro = 0;
 }
 
-void prefixa(No *raiz, int *primeiro) {
+void prefixa(No *raiz, int *primeiro) {//prefixa: raiz esquerda direira
     if (raiz != NULL) {
         imprimir(raiz->info, primeiro);
 
@@ -61,7 +61,7 @@ void prefixa(No *raiz, int *primeiro) {
     }
 }
 
-void infixa(No *raiz, int *primeiro) {
+void infixa(No *raiz, int *primeiro) {//infixa: Esquerda raiz direita
     if (raiz != NULL) {
         infixa(raiz->esq, primeiro);
 
@@ -71,7 +71,7 @@ void infixa(No *raiz, int *primeiro) {
     }
 }
 
-void posfixa(No *raiz, int *primeiro) {
+void posfixa(No *raiz, int *primeiro) { //posfixa: esquerda direita raiz
     if (raiz != NULL) {
         posfixa(raiz->esq, primeiro);
         posfixa(raiz->dir, primeiro);
@@ -89,7 +89,7 @@ int buscar(No *raiz, char x) {
         return 1;
     }
 
-    if (x < raiz->info) {
+    if (x < raiz->info) {//busco seguindo a ordem de que esquerda e menor e direita e maior
         return buscar(raiz->esq, x);
     }
 
@@ -101,7 +101,7 @@ int main() {
     char comando[10];
     char x;
 
-    while (scanf("%9s", comando) != EOF) {
+    while (scanf("%9s", comando) != EOF) {//interface
 
         if (strcmp(comando, "I") == 0) {
             scanf(" %c", &x);

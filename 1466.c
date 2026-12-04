@@ -12,13 +12,13 @@ Uso de IA   : Não foi utilizado
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct No {
+typedef struct No {//estrutura basica
     int valor;
     struct No *esq;
     struct No *dir;
 } No;
 
-No *criarNo(int valor) {
+No *criarNo(int valor) {//crio um no
     No *novo = (No *) malloc(sizeof(No));
     novo->valor = valor;
     novo->esq = NULL;
@@ -26,7 +26,7 @@ No *criarNo(int valor) {
     return novo;
 }
 
-No *inserir(No *raiz, int valor) {
+No *inserir(No *raiz, int valor) {//insiro um no
     if (raiz == NULL)
         return criarNo(valor);
 
@@ -38,7 +38,7 @@ No *inserir(No *raiz, int valor) {
     return raiz;
 }
 
-void percursoNivel(No *raiz) {
+void percursoNivel(No *raiz) {//percorro a arvore usando uma fila auxiliar BFS
     No *fila[500];
     int inicio = 0, fim = 0;
     int primeiro = 1;
@@ -64,7 +64,7 @@ void percursoNivel(No *raiz) {
     printf("\n");
 }
 
-void liberarArvore(No *raiz) {
+void liberarArvore(No *raiz) {//libero a memoria alocada
     if (raiz == NULL)
         return;
 
@@ -79,7 +79,7 @@ int main() {
 
     scanf("%d", &C);
 
-    for (caso = 1; caso <= C; caso++) {
+    for (caso = 1; caso <= C; caso++) {//interface
         raiz = NULL;
 
         scanf("%d", &N);

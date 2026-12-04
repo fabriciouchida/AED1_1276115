@@ -25,7 +25,7 @@ void dijkstra(int n, int start, int C)
 
     for (i = 0; i < n; i++)
     {
-        dist[i] = INF;
+        dist[i] = INF;//infinito pois ainda nao sabemos nenhum caminho
         visited[i] = 0;
     }
 
@@ -36,7 +36,7 @@ void dijkstra(int n, int start, int C)
         u = -1;
         min = INF;
 
-        // Find the unvisited vertex with minimum distance
+        // Encontro o vertice que nao foi visitado ainda com menor distancia, ai troco min
         for (j = 0; j < n; j++)
         {
             if (!visited[j] && dist[j] < min)
@@ -51,11 +51,11 @@ void dijkstra(int n, int start, int C)
 
         visited[u] = 1;
 
-        // Cannot leave a city belonging to the service route
+        // nao pode sair de uma cidade que pertence a uma rota de entrega
         if (u < C)
             continue;
 
-        // Explore adjacent vertices
+        // visito os nos vizinhos
         for (j = 0; j < n; j++)
         {
             if (graph[u][j] != -1 && !visited[j])
@@ -81,14 +81,14 @@ int main(void)
         if (N == 0 && M == 0 && C == 0 && K == 0)
             break;
 
-        // Initialize graph
+        // inicializo o grafo com -1 em todas as casas
         for (i = 0; i < N; i++)
         {
             for (j = 0; j < N; j++)
                 graph[i][j] = -1;
         }
 
-        // Read roads
+        // leio as estradas
         for (i = 0; i < M; i++)
         {
             scanf("%d %d %d", &U, &V, &P);
@@ -97,7 +97,7 @@ int main(void)
             graph[V][U] = P;
         }
 
-        // Calculate cumulative service route costs
+        // calculo os custos
         prefix[0] = 0;
 
         for (i = 1; i < C; i++)
@@ -105,10 +105,10 @@ int main(void)
             prefix[i] = prefix[i - 1] + graph[i - 1][i];
         }
 
-        // Shortest paths without leaving the service route
+        // menor caminho sem sair da rota
         dijkstra(N, K, C);
 
-        // Find minimum total cost
+        // Encontrar custo minimo
         ans = INF;
 
         for (i = 0; i < C; i++)

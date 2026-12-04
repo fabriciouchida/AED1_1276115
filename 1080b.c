@@ -31,7 +31,7 @@ int main() {
     for (int i = 0; i < n; i++) {
         scanf("%d", &vetor[i]);
 
-        if (i == 0 || vetor[i] > Maior) {
+        if (i == 0 || vetor[i] > Maior) {//se o i e o primeiro ou se o valor do vetor na posicao i e maior que o maior anterior eu troca
             Maior = vetor[i];
             pMaior = i;
         }

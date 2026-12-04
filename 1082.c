@@ -17,7 +17,7 @@ int graph[MAX][MAX];
 int visited[MAX];
 int component[MAX];
 int id;
-
+//dfs padrao, apenas com a ideia de componentes implementada, sendo o id uma var global
 void dfs(int v, int n)
 {
     int i;
@@ -32,7 +32,7 @@ void dfs(int v, int n)
     }
 }
 
-void ordenar()
+void ordenar()//funcao parecida com selection sort e com bubble sort
 {
     int i, j, temp;
 
@@ -63,7 +63,7 @@ int main()
     {
         scanf("%d %d", &V, &E);
 
-        for (i = 0; i < V; i++)
+        for (i = 0; i < V; i++)//inicializacao
         {
             visited[i] = 0;
 
@@ -77,7 +77,7 @@ int main()
 
             graph[a - 'a'][b - 'a'] = 1;
             graph[b - 'a'][a - 'a'] = 1;
-        }
+        }//preenchimento dos dados
 
         printf("Case #%d:\n", k);
 
@@ -85,7 +85,7 @@ int main()
 
         for (i = 0; i < V; i++)
         {
-            if (!visited[i])
+            if (!visited[i])// se eu nao visitei, componente novo, defino id = 0
             {
                 id = 0;
 

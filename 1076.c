@@ -17,6 +17,7 @@ int graph[MAX][MAX];
 int visited[MAX];
 int movimentos;
 
+//DFS: marca visitado, vai pro proximo e depois ve quais outros tem conexao ao no e que nao foram visitados
 void dfs(int v, int n)
 {
     int i;
@@ -27,7 +28,7 @@ void dfs(int v, int n)
     {
         if (graph[v][i] && !visited[i])
         {
-            movimentos += 2;
+            movimentos += 2;//contador, duas vezes pois vai e volta
             dfs(i, n);
         }
     }
@@ -45,7 +46,7 @@ int main()
         scanf("%d", &inicio);
         scanf("%d %d", &V, &A);
 
-        for (i = 0; i < V; i++)
+        for (i = 0; i < V; i++)//inicializacao
         {
             visited[i] = 0;
 
@@ -53,7 +54,7 @@ int main()
                 graph[i][j] = 0;
         }
 
-        for (i = 0; i < A; i++)
+        for (i = 0; i < A; i++)//preenchimento
         {
             scanf("%d %d", &x, &y);
 
@@ -61,7 +62,7 @@ int main()
             graph[y][x] = 1;
         }
 
-        movimentos = 0;
+        movimentos = 0;//define contador como 0
 
         dfs(inicio, V);
 

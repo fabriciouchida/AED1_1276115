@@ -9,6 +9,7 @@ Dificuldade : Nenhuma
 Uso de IA   : Commit do github
 -------------------------------------------------------------------------- */
 
+
 #include <stdio.h>
 
 int main() {
@@ -20,11 +21,11 @@ int main() {
     scanf("%d", &n);
 
     for (int i = 0; i < n; i++) {
-        scanf("%d %c", &amount, &type);
+        scanf("%d %c", &amount, &type);//leio quantidade e tipo
 
-        total += amount;
+        total += amount;//somo no total
 
-        if (type == 'C') {
+        if (type == 'C') {//separo por tipo
             coelhos += amount;
         }
         else if (type == 'R') {
@@ -38,11 +39,11 @@ int main() {
     printf("Total: %d cobaias\n", total);
     printf("Total de coelhos: %d\n", coelhos);
     printf("Total de ratos: %d\n", ratos);
-    printf("Total de sapos: %d\n", sapos);
+    printf("Total de sapos: %d\n", sapos);//imprimo o total de cada
 
     printf("Percentual de coelhos: %.2f %%\n", (coelhos * 100.0) / total);
     printf("Percentual de ratos: %.2f %%\n", (ratos * 100.0) / total);
-    printf("Percentual de sapos: %.2f %%\n", (sapos * 100.0) / total);
+    printf("Percentual de sapos: %.2f %%\n", (sapos * 100.0) / total);//faco o calculo de porcentagem, e imprimo
 
     return 0;
 }
