@@ -1,0 +1,1399 @@
+/*
+ * GUIA DE REVISAO - ALGORITMOS E ESTRUTURAS DE DADOS (C99)
+ *
+ * Arquivo de estudo baseado nos assuntos e implementacoes encontrados no
+ * repositorio AED1_1276115: listas, pilhas, filas, arvores, ABB, grafos
+ * (matriz e lista de adjacencia), DFS, BFS, deteccao de ciclos, Dijkstra
+ * com heap minimo e operacoes de heap.
+ *
+ * Compilacao:
+ *   gcc -std=c99 -Wall -Wextra -pedantic aed_revisao_completa.c -o revisao
+ *
+ * Este arquivo e uma biblioteca de estudo: contem as funcoes e nao possui
+ * uma main obrigatoria. Para testar, escreva sua propria main no final.
+ *
+ * Convencoes:
+ * - Vertices de grafo: 0 ate V-1.
+ * - ABB: valores repetidos sao inseridos na subarvore direita.
+ * - Lista encadeada: usa no cabeca (sentinela), sem valor valido.
+ * - Dijkstra: aceita somente pesos nao negativos.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <limits.h>
+
+/* ========================================================================== */
+/* 1. PONTEIROS, ALOCACAO DINAMICA E LISTA ENCADEADA COM NO CABECA            */
+/* ========================================================================== */
+
+typedef struct ListaNo {
+    int valor;
+    struct ListaNo *prox;
+} ListaNo;
+
+/* Cria uma lista vazia com no cabeca. O(1). */
+ListaNo *lista_criar(void) {
+    ListaNo *cabeca = (ListaNo *) malloc(sizeof(ListaNo));
+    if (cabeca == NULL) return NULL;
+    cabeca->valor = 0; /* campo ignorado no no sentinela */
+    cabeca->prox = NULL;
+    return cabeca;
+}
+
+/* Retorna true se nao ha elementos depois do sentinela. O(1). */
+bool lista_vazia(const ListaNo *cabeca) {
+    return cabeca == NULL || cabeca->prox == NULL;
+}
+
+/* Insere logo depois do no cabeca. O(1). */
+bool lista_inserir_inicio(ListaNo *cabeca, int valor) {
+    ListaNo *novo;
+    if (cabeca == NULL) return false;
+    novo = (ListaNo *) malloc(sizeof(ListaNo));
+    if (novo == NULL) return false;
+    novo->valor = valor;
+    novo->prox = cabeca->prox;
+    cabeca->prox = novo;
+    return true;
+}
+
+/* Insere no final. Sem ponteiro para o ultimo: O(n). */
+bool lista_inserir_final(ListaNo *cabeca, int valor) {
+    ListaNo *p, *novo;
+    if (cabeca == NULL) return false;
+    novo = (ListaNo *) malloc(sizeof(ListaNo));
+    if (novo == NULL) return false;
+    novo->valor = valor;
+    novo->prox = NULL;
+    p = cabeca;
+    while (p->prox != NULL) p = p->prox;
+    p->prox = novo;
+    return true;
+}
+
+/* Insere em posicao 0-based entre os elementos. O(n). */
+bool lista_inserir_posicao(ListaNo *cabeca, int pos, int valor) {
+    ListaNo *p, *novo;
+    int i;
+    if (cabeca == NULL || pos < 0) return false;
+    p = cabeca;
+    for (i = 0; i < pos && p->prox != NULL; i++) p = p->prox;
+    if (i != pos) return false;
+    novo = (ListaNo *) malloc(sizeof(ListaNo));
+    if (novo == NULL) return false;
+    novo->valor = valor;
+    novo->prox = p->prox;
+    p->prox = novo;
+    return true;
+}
+
+/* Retorna o endereco do primeiro no com valor; NULL se nao encontrar. O(n). */
+ListaNo *lista_buscar(ListaNo *cabeca, int valor) {
+    ListaNo *p;
+    if (cabeca == NULL) return NULL;
+    for (p = cabeca->prox; p != NULL; p = p->prox)
+        if (p->valor == valor) return p;
+    return NULL;
+}
+
+/* Conta os elementos, sem contar o sentinela. O(n). */
+int lista_tamanho(const ListaNo *cabeca) {
+    int n = 0;
+    const ListaNo *p;
+    if (cabeca == NULL) return 0;
+    for (p = cabeca->prox; p != NULL; p = p->prox) n++;
+    return n;
+}
+
+/* Remove a primeira ocorrencia de valor. O(n). */
+bool lista_remover_valor(ListaNo *cabeca, int valor) {
+    ListaNo *ant, *atual;
+    if (cabeca == NULL) return false;
+    ant = cabeca;
+    atual = cabeca->prox;
+    while (atual != NULL && atual->valor != valor) {
+        ant = atual;
+        atual = atual->prox;
+    }
+    if (atual == NULL) return false;
+    ant->prox = atual->prox;
+    free(atual);
+    return true;
+}
+
+/* Remove elemento na posicao 0-based. O(n). */
+bool lista_remover_posicao(ListaNo *cabeca, int pos, int *removido) {
+    ListaNo *ant, *atual;
+    int i;
+    if (cabeca == NULL || pos < 0) return false;
+    ant = cabeca;
+    for (i = 0; i < pos && ant->prox != NULL; i++) ant = ant->prox;
+    if (i != pos || ant->prox == NULL) return false;
+    atual = ant->prox;
+    ant->prox = atual->prox;
+    if (removido != NULL) *removido = atual->valor;
+    free(atual);
+    return true;
+}
+
+/* Inverte a lista modificando os ponteiros. O(n), espaco O(1). */
+void lista_inverter(ListaNo *cabeca) {
+    ListaNo *ant = NULL, *atual, *prox;
+    if (cabeca == NULL) return;
+    atual = cabeca->prox;
+    while (atual != NULL) {
+        prox = atual->prox;
+        atual->prox = ant;
+        ant = atual;
+        atual = prox;
+    }
+    cabeca->prox = ant;
+}
+
+void lista_imprimir(const ListaNo *cabeca) {
+    const ListaNo *p;
+    if (cabeca == NULL) return;
+    for (p = cabeca->prox; p != NULL; p = p->prox)
+        printf("%d%s", p->valor, p->prox != NULL ? " " : "");
+    printf("\n");
+}
+
+/* Libera os nos e o sentinela. O(n). */
+void lista_liberar(ListaNo **cabeca) {
+    ListaNo *p, *prox;
+    if (cabeca == NULL || *cabeca == NULL) return;
+    p = *cabeca;
+    while (p != NULL) {
+        prox = p->prox;
+        free(p);
+        p = prox;
+    }
+    *cabeca = NULL;
+}
+
+/* ========================================================================== */
+/* 2. PILHA ENCADEADA (PUSH / POP)                                            */
+/* ========================================================================== */
+
+typedef struct PilhaNo {
+    char info;
+    struct PilhaNo *prox;
+} PilhaNo;
+
+/* Push recebe PilhaNo ** porque altera o endereco do topo. O(1). */
+bool pilha_push(PilhaNo **topo, char info) {
+    PilhaNo *novo;
+    if (topo == NULL) return false;
+    novo = (PilhaNo *) malloc(sizeof(PilhaNo));
+    if (novo == NULL) return false;
+    novo->info = info;
+    novo->prox = *topo;
+    *topo = novo;
+    return true;
+}
+
+bool pilha_vazia(const PilhaNo *topo) { return topo == NULL; }
+
+/* Retira o topo. Se valor != NULL, devolve o caractere removido. O(1). */
+bool pilha_pop(PilhaNo **topo, char *valor) {
+    PilhaNo *removido;
+    if (topo == NULL || *topo == NULL) return false;
+    removido = *topo;
+    if (valor != NULL) *valor = removido->info;
+    *topo = removido->prox;
+    free(removido);
+    return true;
+}
+
+bool pilha_topo(const PilhaNo *topo, char *valor) {
+    if (topo == NULL || valor == NULL) return false;
+    *valor = topo->info;
+    return true;
+}
+
+void pilha_liberar(PilhaNo **topo) {
+    char descartado;
+    if (topo == NULL) return;
+    while (*topo != NULL) pilha_pop(topo, &descartado);
+}
+
+/* Precedencia para conversao infixa-posfixa. */
+int prioridade_operador(char c) {
+    if (c == '+' || c == '-') return 1;
+    if (c == '*' || c == '/') return 2;
+    if (c == '^') return 3;
+    return 0;
+}
+
+/* ========================================================================== */
+/* 3. FILA ENCADEADA                                                          */
+/* ========================================================================== */
+
+typedef struct FilaNo {
+    int valor;
+    struct FilaNo *prox;
+} FilaNo;
+
+typedef struct Fila {
+    FilaNo *ini;
+    FilaNo *fim;
+} Fila;
+
+void fila_inicializar(Fila *f) {
+    if (f != NULL) f->ini = f->fim = NULL;
+}
+
+bool fila_vazia(const Fila *f) { return f == NULL || f->ini == NULL; }
+
+/* Insere no final. O(1), pois a fila guarda ini e fim. */
+bool fila_enfileirar(Fila *f, int valor) {
+    FilaNo *novo;
+    if (f == NULL) return false;
+    novo = (FilaNo *) malloc(sizeof(FilaNo));
+    if (novo == NULL) return false;
+    novo->valor = valor;
+    novo->prox = NULL;
+    if (f->fim == NULL) f->ini = novo;
+    else f->fim->prox = novo;
+    f->fim = novo;
+    return true;
+}
+
+/* Remove do inicio. O(1). */
+bool fila_desenfileirar(Fila *f, int *valor) {
+    FilaNo *removido;
+    if (f == NULL || f->ini == NULL) return false;
+    removido = f->ini;
+    if (valor != NULL) *valor = removido->valor;
+    f->ini = removido->prox;
+    if (f->ini == NULL) f->fim = NULL;
+    free(removido);
+    return true;
+}
+
+void fila_liberar(Fila *f) {
+    int descartado;
+    if (f == NULL) return;
+    while (fila_desenfileirar(f, &descartado)) { /* libera todos */ }
+}
+
+/* ========================================================================== */
+/* 4. ARVORES BINARIAS / ARVORES BINARIAS DE BUSCA (ABB)                      */
+/* ========================================================================== */
+
+typedef struct ArvoreNo {
+    int chave;
+    int conteudo;
+    struct ArvoreNo *esq;
+    struct ArvoreNo *dir;
+    struct ArvoreNo *pai;
+} ArvoreNo;
+
+typedef ArvoreNo *Arvore;
+
+Arvore arvore_criar_no(int chave, int conteudo) {
+    Arvore novo = (Arvore) malloc(sizeof(ArvoreNo));
+    if (novo == NULL) return NULL;
+    novo->chave = chave;
+    novo->conteudo = conteudo;
+    novo->esq = novo->dir = novo->pai = NULL;
+    return novo;
+}
+
+/* Busca recursiva em ABB. O(h). */
+Arvore abb_buscar(Arvore r, int chave) {
+    if (r == NULL || r->chave == chave) return r;
+    if (chave < r->chave) return abb_buscar(r->esq, chave);
+    return abb_buscar(r->dir, chave);
+}
+
+/* Busca iterativa em ABB. O(h). */
+Arvore abb_buscar_iterativa(Arvore r, int chave) {
+    while (r != NULL && r->chave != chave)
+        r = (chave < r->chave) ? r->esq : r->dir;
+    return r;
+}
+
+/* Insere e devolve a raiz. Pai e atualizado. Repetidos vao para a direita. O(h). */
+Arvore abb_inserir(Arvore r, int chave, int conteudo) {
+    Arvore novo = arvore_criar_no(chave, conteudo);
+    Arvore p = r, pai = NULL;
+    if (novo == NULL) return r;
+    while (p != NULL) {
+        pai = p;
+        if (chave < p->chave) p = p->esq;
+        else p = p->dir;
+    }
+    novo->pai = pai;
+    if (pai == NULL) return novo;
+    if (chave < pai->chave) pai->esq = novo;
+    else pai->dir = novo;
+    return r;
+}
+
+Arvore abb_minimo(Arvore r) {
+    if (r == NULL) return NULL;
+    while (r->esq != NULL) r = r->esq;
+    return r;
+}
+
+Arvore abb_maximo(Arvore r) {
+    if (r == NULL) return NULL;
+    while (r->dir != NULL) r = r->dir;
+    return r;
+}
+
+/* Sucessor em ordem simetrica, usando ponteiro para pai. O(h). */
+Arvore abb_seguinte(Arvore x) {
+    Arvore y;
+    if (x == NULL) return NULL;
+    if (x->dir != NULL) return abb_minimo(x->dir);
+    y = x->pai;
+    while (y != NULL && x == y->dir) {
+        x = y;
+        y = y->pai;
+    }
+    return y;
+}
+
+/* Antecessor em ordem simetrica. O(h). */
+Arvore abb_antecessor(Arvore x) {
+    Arvore y;
+    if (x == NULL) return NULL;
+    if (x->esq != NULL) return abb_maximo(x->esq);
+    y = x->pai;
+    while (y != NULL && x == y->esq) {
+        x = y;
+        y = y->pai;
+    }
+    return y;
+}
+
+/* Troca a subarvore u pela subarvore v. Auxiliar da remocao. */
+static void abb_transplantar(Arvore *raiz, Arvore u, Arvore v) {
+    if (u->pai == NULL) *raiz = v;
+    else if (u == u->pai->esq) u->pai->esq = v;
+    else u->pai->dir = v;
+    if (v != NULL) v->pai = u->pai;
+}
+
+/* Remove um no encontrado pela chave; devolve a raiz atualizada. O(h). */
+Arvore abb_remover(Arvore r, int chave) {
+    Arvore z = abb_buscar(r, chave), y;
+    if (z == NULL) return r;
+    if (z->esq == NULL) {
+        abb_transplantar(&r, z, z->dir);
+    } else if (z->dir == NULL) {
+        abb_transplantar(&r, z, z->esq);
+    } else {
+        y = abb_minimo(z->dir); /* sucessor: menor da subarvore direita */
+        if (y->pai != z) {
+            abb_transplantar(&r, y, y->dir);
+            y->dir = z->dir;
+            y->dir->pai = y;
+        }
+        abb_transplantar(&r, z, y);
+        y->esq = z->esq;
+        y->esq->pai = y;
+    }
+    free(z);
+    return r;
+}
+
+/* Variante conceitual do repositorio: maior elemento da subarvore esquerda. */
+Arvore abb_maior_esquerda(Arvore r) {
+    if (r == NULL || r->esq == NULL) return NULL;
+    return abb_maximo(r->esq);
+}
+
+void arvore_prefixa(Arvore r) { /* raiz, esquerda, direita: O(n) */
+    if (r == NULL) return;
+    printf("%d ", r->chave);
+    arvore_prefixa(r->esq);
+    arvore_prefixa(r->dir);
+}
+
+void arvore_infixa(Arvore r) { /* esquerda, raiz, direita: O(n) */
+    if (r == NULL) return;
+    arvore_infixa(r->esq);
+    printf("%d ", r->chave);
+    arvore_infixa(r->dir);
+}
+
+void arvore_posfixa(Arvore r) { /* esquerda, direita, raiz: O(n) */
+    if (r == NULL) return;
+    arvore_posfixa(r->esq);
+    arvore_posfixa(r->dir);
+    printf("%d ", r->chave);
+}
+
+/* Altura em arestas: arvore vazia = -1; folha = 0. O(n). */
+int arvore_altura(Arvore r) {
+    int he, hd;
+    if (r == NULL) return -1;
+    he = arvore_altura(r->esq);
+    hd = arvore_altura(r->dir);
+    return (he > hd ? he : hd) + 1;
+}
+
+int arvore_contar_nos(Arvore r) {
+    if (r == NULL) return 0;
+    return 1 + arvore_contar_nos(r->esq) + arvore_contar_nos(r->dir);
+}
+
+int arvore_contar_folhas(Arvore r) {
+    if (r == NULL) return 0;
+    if (r->esq == NULL && r->dir == NULL) return 1;
+    return arvore_contar_folhas(r->esq) + arvore_contar_folhas(r->dir);
+}
+
+/* Percurso por nivel (BFS) usando vetor auxiliar. O(n). */
+void arvore_percurso_nivel(Arvore r) {
+    int n, ini = 0, fim = 0;
+    Arvore *fila;
+    if (r == NULL) { printf("\n"); return; }
+    n = arvore_contar_nos(r);
+    fila = (Arvore *) malloc(n * sizeof(Arvore));
+    if (fila == NULL) return;
+    fila[fim++] = r;
+    while (ini < fim) {
+        Arvore atual = fila[ini++];
+        printf("%d ", atual->chave);
+        if (atual->esq != NULL) fila[fim++] = atual->esq;
+        if (atual->dir != NULL) fila[fim++] = atual->dir;
+    }
+    printf("\n");
+    free(fila);
+}
+
+/* Percurso em ordem iterativo. O(n) tempo, O(h) espaco. */
+void arvore_infixa_iterativa(Arvore r) {
+    int capacidade = arvore_contar_nos(r), topo = 0;
+    Arvore *pilha;
+    if (capacidade == 0) { printf("\n"); return; }
+    pilha = (Arvore *) malloc(capacidade * sizeof(Arvore));
+    if (pilha == NULL) return;
+    while (r != NULL || topo > 0) {
+        if (r != NULL) {
+            pilha[topo++] = r;
+            r = r->esq;
+        } else {
+            r = pilha[--topo];
+            printf("%d ", r->chave);
+            r = r->dir;
+        }
+    }
+    printf("\n");
+    free(pilha);
+}
+
+void arvore_liberar(Arvore *r) {
+    if (r == NULL || *r == NULL) return;
+    arvore_liberar(&(*r)->esq);
+    arvore_liberar(&(*r)->dir);
+    free(*r);
+    *r = NULL;
+}
+
+/* ========================================================================== */
+/* 5. HEAP MINIMO (FILA DE PRIORIDADE) PARA DIJKSTRA                          */
+/* ========================================================================== */
+
+typedef struct HeapItem {
+    int vertice;
+    long long distancia;
+} HeapItem;
+
+typedef struct MinHeap {
+    HeapItem *itens;
+    int tamanho;
+    int capacidade;
+} MinHeap;
+
+MinHeap *heap_criar(int capacidade) {
+    MinHeap *h;
+    if (capacidade < 1) capacidade = 1;
+    h = (MinHeap *) malloc(sizeof(MinHeap));
+    if (h == NULL) return NULL;
+    h->itens = (HeapItem *) malloc((int) capacidade * sizeof(HeapItem));
+    if (h->itens == NULL) { free(h); return NULL; }
+    h->tamanho = 0;
+    h->capacidade = capacidade;
+    return h;
+}
+
+static void heap_trocar(HeapItem *a, HeapItem *b) {
+    HeapItem tmp = *a; *a = *b; *b = tmp;
+}
+
+/* Aumenta capacidade quando necessario. */
+static bool heap_garantir_espaco(MinHeap *h) {
+    HeapItem *novo;
+    int nova;
+    if (h->tamanho < h->capacidade) return true;
+    nova = h->capacidade * 2;
+    novo = (HeapItem *) realloc(h->itens, (int) nova * sizeof(HeapItem));
+    if (novo == NULL) return false;
+    h->itens = novo;
+    h->capacidade = nova;
+    return true;
+}
+
+/* Insere no heap minimo. O(log n). */
+bool heap_inserir(MinHeap *h, int vertice, long long distancia) {
+    int i;
+    if (h == NULL || !heap_garantir_espaco(h)) return false;
+    i = h->tamanho++;
+    h->itens[i].vertice = vertice;
+    h->itens[i].distancia = distancia;
+    while (i > 0) {
+        int pai = (i - 1) / 2;
+        if (h->itens[pai].distancia <= h->itens[i].distancia) break;
+        heap_trocar(&h->itens[pai], &h->itens[i]);
+        i = pai;
+    }
+    return true;
+}
+
+/* Remove o menor item. O(log n). */
+bool heap_remover_minimo(MinHeap *h, HeapItem *resultado) {
+    int i = 0;
+    if (h == NULL || h->tamanho == 0) return false;
+    if (resultado != NULL) *resultado = h->itens[0];
+    h->itens[0] = h->itens[--h->tamanho];
+    while (1) {
+        int esq = 2 * i + 1, dir = 2 * i + 2, menor = i;
+        if (esq < h->tamanho && h->itens[esq].distancia < h->itens[menor].distancia)
+            menor = esq;
+        if (dir < h->tamanho && h->itens[dir].distancia < h->itens[menor].distancia)
+            menor = dir;
+        if (menor == i) break;
+        heap_trocar(&h->itens[i], &h->itens[menor]);
+        i = menor;
+    }
+    return true;
+}
+
+void heap_liberar(MinHeap **h) {
+    if (h == NULL || *h == NULL) return;
+    free((*h)->itens);
+    free(*h);
+    *h = NULL;
+}
+
+/* ========================================================================== */
+/* 6. GRAFOS COM LISTA DE ADJACENCIA                                          */
+/* ========================================================================== */
+
+typedef struct GrafoNo {
+    int destino;
+    int custo;
+    struct GrafoNo *prox;
+} GrafoNo;
+
+typedef struct GrafoLista {
+    int V;
+    int A;
+    GrafoNo **adj;
+} GrafoLista;
+
+GrafoLista *grafo_lista_criar(int V) {
+    int i;
+    GrafoLista *G;
+    if (V <= 0) return NULL;
+    G = (GrafoLista *) malloc(sizeof(GrafoLista));
+    if (G == NULL) return NULL;
+    G->adj = (GrafoNo **) calloc((int) V, sizeof(GrafoNo *));
+    if (G->adj == NULL) { free(G); return NULL; }
+    G->V = V;
+    G->A = 0;
+    for (i = 0; i < V; i++) G->adj[i] = NULL;
+    return G;
+}
+
+static GrafoNo *grafo_novo_no(int destino, int custo, GrafoNo *prox) {
+    GrafoNo *novo = (GrafoNo *) malloc(sizeof(GrafoNo));
+    if (novo == NULL) return NULL;
+    novo->destino = destino;
+    novo->custo = custo;
+    novo->prox = prox;
+    return novo;
+}
+
+/* Insere arco direcionado v -> w. Evita duplicata. O(grau(v)). */
+bool grafo_lista_inserir_arco(GrafoLista *G, int v, int w, int custo) {
+    GrafoNo *a, *novo;
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V) return false;
+    for (a = G->adj[v]; a != NULL; a = a->prox) {
+        if (a->destino == w) { a->custo = custo; return true; }
+    }
+    novo = grafo_novo_no(w, custo, G->adj[v]);
+    if (novo == NULL) return false;
+    G->adj[v] = novo;
+    G->A++;
+    return true;
+}
+
+/* Insere aresta nao direcionada v-w. */
+bool grafo_lista_inserir_aresta(GrafoLista *G, int v, int w, int custo) {
+    if (!grafo_lista_inserir_arco(G, v, w, custo)) return false;
+    if (v != w && !grafo_lista_inserir_arco(G, w, v, custo)) {
+        /* Se a segunda alocacao falhar, a primeira permanece inserida. */
+        return false;
+    }
+    return true;
+}
+
+/* Remove arco direcionado v -> w. */
+bool grafo_lista_remover_arco(GrafoLista *G, int v, int w) {
+    GrafoNo *ant = NULL, *atual;
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V) return false;
+    atual = G->adj[v];
+    while (atual != NULL && atual->destino != w) {
+        ant = atual;
+        atual = atual->prox;
+    }
+    if (atual == NULL) return false;
+    if (ant == NULL) G->adj[v] = atual->prox;
+    else ant->prox = atual->prox;
+    free(atual);
+    G->A--;
+    return true;
+}
+
+bool grafo_lista_remover_aresta(GrafoLista *G, int v, int w) {
+    bool a = grafo_lista_remover_arco(G, v, w);
+    bool b = (v == w) ? true : grafo_lista_remover_arco(G, w, v);
+    return a && b;
+}
+
+void grafo_lista_mostrar(const GrafoLista *G) {
+    int v;
+    if (G == NULL) return;
+    for (v = 0; v < G->V; v++) {
+        const GrafoNo *a;
+        printf("%d:", v);
+        for (a = G->adj[v]; a != NULL; a = a->prox)
+            printf(" %d(%d)", a->destino, a->custo);
+        printf("\n");
+    }
+}
+
+static void grafo_lista_dfs_rec(const GrafoLista *G, int v, bool visitado[]) {
+    const GrafoNo *a;
+    visitado[v] = true;
+    printf("%d ", v);
+    for (a = G->adj[v]; a != NULL; a = a->prox)
+        if (!visitado[a->destino]) grafo_lista_dfs_rec(G, a->destino, visitado);
+}
+
+/* DFS a partir de origem. O(V+E) no pior caso. */
+void grafo_lista_dfs(const GrafoLista *G, int origem) {
+    bool *visitado;
+    if (G == NULL || origem < 0 || origem >= G->V) return;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    if (visitado == NULL) return;
+    grafo_lista_dfs_rec(G, origem, visitado);
+    printf("\n");
+    free(visitado);
+}
+
+/* DFS para visitar todos os componentes. */
+void grafo_lista_dfs_completo(const GrafoLista *G) {
+    bool *visitado;
+    int v;
+    if (G == NULL) return;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    if (visitado == NULL) return;
+    for (v = 0; v < G->V; v++)
+        if (!visitado[v]) grafo_lista_dfs_rec(G, v, visitado);
+    printf("\n");
+    free(visitado);
+}
+
+/* Alcançabilidade: existe caminho orientado de s ate t? O(V+E). */
+bool grafo_lista_alcancavel(const GrafoLista *G, int s, int t) {
+    bool *visitado;
+    int *pilha, topo = 0;
+    bool encontrado = false;
+    if (G == NULL || s < 0 || s >= G->V || t < 0 || t >= G->V) return false;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    pilha = (int *) malloc((int) G->V * sizeof(int));
+    if (visitado == NULL || pilha == NULL) { free(visitado); free(pilha); return false; }
+    pilha[topo++] = s;
+    visitado[s] = true;
+    while (topo > 0) {
+        int v = pilha[--topo];
+        GrafoNo *a;
+        if (v == t) { encontrado = true; break; }
+        for (a = G->adj[v]; a != NULL; a = a->prox) {
+            if (!visitado[a->destino]) {
+                visitado[a->destino] = true;
+                pilha[topo++] = a->destino;
+            }
+        }
+    }
+    free(visitado);
+    free(pilha);
+    return encontrado;
+}
+
+/* BFS iterativa usando fila encadeada. O(V+E). */
+void grafo_lista_bfs(const GrafoLista *G, int origem) {
+    bool *visitado;
+    Fila f;
+    int v;
+    if (G == NULL || origem < 0 || origem >= G->V) return;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    if (visitado == NULL) return;
+    fila_inicializar(&f);
+    visitado[origem] = true; /* marca ao enfileirar */
+    if (!fila_enfileirar(&f, origem)) { free(visitado); return; }
+    while (fila_desenfileirar(&f, &v)) {
+        GrafoNo *a;
+        printf("%d ", v);
+        for (a = G->adj[v]; a != NULL; a = a->prox) {
+            int w = a->destino;
+            if (!visitado[w]) {
+                visitado[w] = true;
+                if (!fila_enfileirar(&f, w)) { fila_liberar(&f); free(visitado); return; }
+            }
+        }
+    }
+    printf("\n");
+    free(visitado);
+}
+
+/* Deteccao de ciclos em grafo direcionado: 0=nao visitado, 1=ativo, 2=feito. */
+static bool grafo_ciclo_dfs(const GrafoLista *G, int v, int estado[]) {
+    GrafoNo *a;
+    estado[v] = 1;
+    for (a = G->adj[v]; a != NULL; a = a->prox) {
+        int w = a->destino;
+        if (estado[w] == 1) return true; /* arco para a pilha atual */
+        if (estado[w] == 0 && grafo_ciclo_dfs(G, w, estado)) return true;
+    }
+    estado[v] = 2;
+    return false;
+}
+
+bool grafo_lista_tem_ciclo_direcionado(const GrafoLista *G) {
+    int *estado, v;
+    bool ciclo = false;
+    if (G == NULL) return false;
+    estado = (int *) calloc((int) G->V, sizeof(int));
+    if (estado == NULL) return false;
+    for (v = 0; v < G->V && !ciclo; v++)
+        if (estado[v] == 0) ciclo = grafo_ciclo_dfs(G, v, estado);
+    free(estado);
+    return ciclo;
+}
+
+/* Dijkstra com heap minimo. dist e pai devem ter tamanho G->V.
+ * Retorna false se argumentos invalidos ou ocorrer falha de alocacao.
+ * Complexidade: O((V+E) log V) com heap e entradas repetidas (limite usual).
+ */
+bool grafo_lista_dijkstra(const GrafoLista *G, int origem,
+                          long long dist[], int pai[]) {
+    MinHeap *heap;
+    int v;
+    if (G == NULL || dist == NULL || pai == NULL || origem < 0 || origem >= G->V)
+        return false;
+    for (v = 0; v < G->V; v++) { dist[v] = LLONG_MAX; pai[v] = -1; }
+    heap = heap_criar(G->V);
+    if (heap == NULL) return false;
+    dist[origem] = 0;
+    if (!heap_inserir(heap, origem, 0)) { heap_liberar(&heap); return false; }
+    while (heap->tamanho > 0) {
+        HeapItem item;
+        GrafoNo *a;
+        if (!heap_remover_minimo(heap, &item)) break;
+        v = item.vertice;
+        /* Ignora entrada antiga do heap (distancia ja melhorada). */
+        if (item.distancia != dist[v]) continue;
+        for (a = G->adj[v]; a != NULL; a = a->prox) {
+            int w = a->destino;
+            long long nova;
+            if (a->custo < 0) { heap_liberar(&heap); return false; }
+            if (dist[v] > LLONG_MAX - a->custo) continue; /* evita overflow */
+            nova = dist[v] + a->custo;
+            if (nova < dist[w]) {
+                dist[w] = nova;
+                pai[w] = v;
+                if (!heap_inserir(heap, w, nova)) { heap_liberar(&heap); return false; }
+            }
+        }
+    }
+    heap_liberar(&heap);
+    return true;
+}
+
+void grafo_lista_liberar(GrafoLista **G) {
+    int v;
+    if (G == NULL || *G == NULL) return;
+    for (v = 0; v < (*G)->V; v++) {
+        GrafoNo *a = (*G)->adj[v];
+        while (a != NULL) {
+            GrafoNo *prox = a->prox;
+            free(a);
+            a = prox;
+        }
+    }
+    free((*G)->adj);
+    free(*G);
+    *G = NULL;
+}
+
+/* ========================================================================== */
+/* 7. GRAFOS COM MATRIZ DE ADJACENCIA                                         */
+/* ========================================================================== */
+
+typedef struct GrafoMatriz {
+    int V;
+    int A;
+    int **adj; /* 0 = sem arco; 1 = arco */
+} *GrafoMatriz;
+
+GrafoMatriz grafo_matriz_criar(int V) {
+    int i, j;
+    GrafoMatriz G;
+    if (V <= 0) return NULL;
+    G = (GrafoMatriz) malloc(sizeof(struct GrafoMatriz));
+    if (G == NULL) return NULL;
+    G->adj = (int **) malloc(V * sizeof(int *));
+    if (G->adj == NULL) { free(G); return NULL; }
+    G->V = V;
+    G->A = 0;
+    for (i = 0; i < V; i++) {
+        G->adj[i] = (int *) calloc(V, sizeof(int));
+        if (G->adj[i] == NULL) {
+            for (j = 0; j < i; j++) free(G->adj[j]);
+            free(G->adj); free(G); return NULL;
+        }
+    }
+    return G;
+}
+
+bool grafo_matriz_inserir_arco(GrafoMatriz G, int v, int w) {
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V) return false;
+    if (G->adj[v][w] == 0) { G->adj[v][w] = 1; G->A++; }
+    return true;
+}
+
+bool grafo_matriz_remover_arco(GrafoMatriz G, int v, int w) {
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V) return false;
+    if (G->adj[v][w] != 0) { G->adj[v][w] = 0; G->A--; }
+    return true;
+}
+
+void grafo_matriz_mostrar(const GrafoMatriz G) {
+    int v, w;
+    if (G == NULL) return;
+    for (v = 0; v < G->V; v++) {
+        printf("%2d:", v);
+        for (w = 0; w < G->V; w++) if (G->adj[v][w]) printf(" %2d", w);
+        printf("\n");
+    }
+}
+
+static void grafo_matriz_dfs_rec(const GrafoMatriz G, int v, bool visitado[]) {
+    int w;
+    visitado[v] = true;
+    printf("%d ", v);
+    for (w = 0; w < G->V; w++)
+        if (G->adj[v][w] && !visitado[w]) grafo_matriz_dfs_rec(G, w, visitado);
+}
+
+void grafo_matriz_dfs(const GrafoMatriz G, int origem) {
+    bool *visitado;
+    if (G == NULL || origem < 0 || origem >= G->V) return;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    if (visitado == NULL) return;
+    grafo_matriz_dfs_rec(G, origem, visitado);
+    printf("\n");
+    free(visitado);
+}
+
+bool grafo_matriz_alcancavel(const GrafoMatriz G, int s, int t) {
+    bool *visitado;
+    int *pilha, topo = 0;
+    bool achou = false;
+    if (G == NULL || s < 0 || s >= G->V || t < 0 || t >= G->V) return false;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    pilha = (int *) malloc((int) G->V * sizeof(int));
+    if (visitado == NULL || pilha == NULL) { free(visitado); free(pilha); return false; }
+    visitado[s] = true; pilha[topo++] = s;
+    while (topo > 0) {
+        int v = pilha[--topo], w;
+        if (v == t) { achou = true; break; }
+        for (w = 0; w < G->V; w++)
+            if (G->adj[v][w] && !visitado[w]) { visitado[w] = true; pilha[topo++] = w; }
+    }
+    free(visitado); free(pilha);
+    return achou;
+}
+
+/* BFS em matriz. O(V^2), pois examina a linha inteira de cada vertice. */
+void grafo_matriz_bfs(const GrafoMatriz G, int origem) {
+    bool *visitado;
+    int *fila, ini = 0, fim = 0;
+    if (G == NULL || origem < 0 || origem >= G->V) return;
+    visitado = (bool *) calloc((int) G->V, sizeof(bool));
+    fila = (int *) malloc((int) G->V * sizeof(int));
+    if (visitado == NULL || fila == NULL) { free(visitado); free(fila); return; }
+    visitado[origem] = true; fila[fim++] = origem;
+    while (ini < fim) {
+        int v = fila[ini++], w;
+        printf("%d ", v);
+        for (w = 0; w < G->V; w++)
+            if (G->adj[v][w] && !visitado[w]) { visitado[w] = true; fila[fim++] = w; }
+    }
+    printf("\n");
+    free(visitado); free(fila);
+}
+
+void grafo_matriz_liberar(GrafoMatriz *G) {
+    int i;
+    if (G == NULL || *G == NULL) return;
+    for (i = 0; i < (*G)->V; i++) free((*G)->adj[i]);
+    free((*G)->adj);
+    free(*G);
+    *G = NULL;
+}
+
+/* ========================================================================== */
+/* 8. BUSCA BINARIA E ORDENACAO (EXERCICIOS DE APOIO)                          */
+/* ========================================================================== */
+
+/* Requer vetor ordenado em ordem crescente. O(log n). */
+int busca_binaria(const int v[], int n, int chave) {
+    int ini = 0, fim = n - 1;
+    while (ini <= fim) {
+        int meio = ini + (fim - ini) / 2; /* evita overflow de (ini+fim) */
+        if (v[meio] == chave) return meio;
+        if (chave < v[meio]) fim = meio - 1;
+        else ini = meio + 1;
+    }
+    return -1;
+}
+
+/* Bubble sort crescente. Melhor caso O(n) com flag; pior O(n^2). */
+void bubble_sort(int v[], int n) {
+    int i, trocou;
+    for (i = 0; i < n - 1; i++) {
+        int j;
+        trocou = 0;
+        for (j = 0; j < n - 1 - i; j++) {
+            if (v[j] > v[j + 1]) {
+                int tmp = v[j]; v[j] = v[j + 1]; v[j + 1] = tmp;
+                trocou = 1;
+            }
+        }
+        if (!trocou) break;
+    }
+}
+
+/* ========================================================================== */
+/* 9. RESUMO RAPIDO DE COMPLEXIDADES                                          */
+/* ========================================================================== */
+/*
+ * Lista encadeada:
+ *   inserir inicio O(1); inserir final sem ponteiro fim O(n);
+ *   busca/remocao por valor O(n); inverter O(n), espaco extra O(1).
+ * Pilha: push/pop/top O(1).
+ * Fila com ponteiros ini/fim: enfileirar/desenfileirar O(1).
+ * ABB:
+ *   busca/insercao/remocao O(h); se balanceada h=O(log n),
+ *   se degenerada h=O(n); percursos/contagem/altura O(n).
+ * Grafo por lista de adjacencia:
+ *   DFS/BFS O(V+E); espaco O(V+E).
+ * Grafo por matriz:
+ *   DFS/BFS O(V^2); espaco O(V^2).
+ * Dijkstra:
+ *   matriz + selecao linear O(V^2);
+ *   lista + heap binario O((V+E) log V), pesos nao negativos.
+ * Busca binaria O(log n); Bubble Sort melhor O(n) (com flag), pior O(n^2).
+ *
+ * Ponteiros para lembrar:
+ *   p       : endereco guardado em p
+ *   *p      : conteudo/endereco apontado por p
+ *   **p     : conteudo apontado pelo ponteiro que esta em *p
+ *   p->x    : (*p).x, acesso a campo de struct por ponteiro
+ *   T *p    : ponteiro para T
+ *   T **p   : ponteiro para ponteiro para T (permite alterar o ponteiro original)
+ */
+
+/*
+ * Exemplo opcional de execucao:
+ *   gcc -std=c99 -Wall -Wextra -pedantic -DAED_DEMO_MAIN aed_revisao_completa.c -o revisao
+ *   ./revisao
+ *
+ * Remova/comente este bloco se quiser usar o arquivo como biblioteca e
+ * escrever sua propria funcao main.
+ */
+#ifdef AED_DEMO_MAIN
+int main(void) {
+    Arvore raiz = NULL;
+    GrafoLista *G;
+    long long dist[5];
+    int pai[5], i;
+    ListaNo *lista = lista_criar();
+
+    /* Lista encadeada */
+    lista_inserir_inicio(lista, 20);
+    lista_inserir_inicio(lista, 10);
+    lista_inserir_final(lista, 30);
+    printf("Lista: ");
+    lista_imprimir(lista);
+
+    /* ABB */
+    raiz = abb_inserir(raiz, 8, 8);
+    raiz = abb_inserir(raiz, 3, 3);
+    raiz = abb_inserir(raiz, 10, 10);
+    raiz = abb_inserir(raiz, 1, 1);
+    raiz = abb_inserir(raiz, 6, 6);
+    printf("ABB em ordem: ");
+    arvore_infixa(raiz);
+    printf("\nABB por nivel: ");
+    arvore_percurso_nivel(raiz);
+
+    /* Grafo direcionado ponderado para Dijkstra */
+    G = grafo_lista_criar(5);
+    if (G != NULL) {
+        grafo_lista_inserir_arco(G, 0, 1, 10);
+        grafo_lista_inserir_arco(G, 0, 2, 3);
+        grafo_lista_inserir_arco(G, 2, 1, 4);
+        grafo_lista_inserir_arco(G, 1, 3, 2);
+        grafo_lista_inserir_arco(G, 2, 3, 8);
+        grafo_lista_inserir_arco(G, 3, 4, 5);
+
+        printf("DFS a partir de 0: ");
+        grafo_lista_dfs(G, 0);
+        printf("BFS a partir de 0: ");
+        grafo_lista_bfs(G, 0);
+
+        if (grafo_lista_dijkstra(G, 0, dist, pai)) {
+            printf("Distancias a partir de 0:\n");
+            for (i = 0; i < 5; i++) {
+                if (dist[i] == LLONG_MAX) printf("vertice %d: inacessivel\n", i);
+                else printf("vertice %d: %lld (pai %d)\n", i, dist[i], pai[i]);
+            }
+        }
+        grafo_lista_liberar(&G);
+    }
+
+    lista_liberar(&lista);
+    arvore_liberar(&raiz);
+    return 0;
+}
+#endif
+
+/* ========================================================================== */
+/* 10. DIJKSTRA COM MATRIZ DE PESOS (VERSAO DIDATICA O(V^2))                  */
+/* ========================================================================== */
+/*
+ * peso[v][w] = custo do arco v -> w; use -1 quando nao existir arco.
+ * Todos os pesos devem ser nao negativos. dist e pai tem tamanho V.
+ * Esta versao e separada de GrafoMatriz porque aquela matriz representa
+ * apenas existencia (0/1), como nas anotacoes de EstruturaGrafosMatrizAdj.
+ */
+int dijkstra_menor_distancia(const long long dist[], const bool visitado[], int V) {
+    int v, indice = -1;
+    long long menor = LLONG_MAX;
+    for (v = 0; v < V; v++) {
+        if (!visitado[v] && dist[v] < menor) {
+            menor = dist[v];
+            indice = v;
+        }
+    }
+    return indice;
+}
+
+bool dijkstra_matriz_pesos(int **peso, int V, int origem,
+                           long long dist[], int pai[]) {
+    bool *visitado;
+    int i, iter;
+    if (peso == NULL || V <= 0 || origem < 0 || origem >= V ||
+        dist == NULL || pai == NULL) return false;
+    visitado = (bool *) calloc((int) V, sizeof(bool));
+    if (visitado == NULL) return false;
+    for (i = 0; i < V; i++) { dist[i] = LLONG_MAX; pai[i] = -1; }
+    dist[origem] = 0;
+    for (iter = 0; iter < V; iter++) {
+        int v = dijkstra_menor_distancia(dist, visitado, V);
+        if (v == -1) break; /* vertices restantes sao inacessiveis */
+        visitado[v] = true;
+        for (i = 0; i < V; i++) {
+            if (peso[v][i] < -1) { free(visitado); return false; }
+            if (peso[v][i] >= 0 && !visitado[i] && dist[v] != LLONG_MAX) {
+                long long custo = peso[v][i];
+                if (dist[v] <= LLONG_MAX - custo && dist[v] + custo < dist[i]) {
+                    dist[i] = dist[v] + custo;
+                    pai[i] = v;
+                }
+            }
+        }
+    }
+    free(visitado);
+    return true;
+}
+
+/* Remove a raiz da ABB, usando a mesma logica dos tres casos de remocao. */
+Arvore abb_remover_raiz(Arvore r) {
+    if (r == NULL) return NULL;
+    return abb_remover(r, r->chave);
+}
+
+/* ========================================================================== */
+/* 11. ARVORE GERADORA MINIMA: KRUSKAL E PRIM                                */
+/* ========================================================================== */
+/*
+ * Estas duas funcoes trabalham com GrafoLista ponderado e NAO DIRECIONADO.
+ * Portanto, crie as arestas com grafo_lista_inserir_aresta(G, u, v, peso),
+ * que armazena u->v e v->u.
+ *
+ * As funcoes devolvem as arestas escolhidas nos vetores origem[], destino[]
+ * e custo[], todos com capacidade de pelo menos G->V - 1 elementos.
+ * qtd recebe a quantidade de arestas selecionadas e peso_total a soma.
+ *
+ * Retorno:
+ *   true  = foi encontrada uma arvore geradora minima (grafo conexo);
+ *   false = argumentos/alocacao invalidos OU grafo desconexo.
+ * Em caso de grafo desconexo, qtd e peso_total descrevem a floresta minima
+ * encontrada, mas o retorno e false porque nao existe uma AGM para o grafo.
+ *
+ * Os pesos podem ser negativos: AGM nao tem a restricao de pesos nao
+ * negativos exigida pelo Dijkstra.
+ */
+
+typedef struct ArestaKruskal {
+    int origem;
+    int destino;
+    int custo;
+} ArestaKruskal;
+
+/* qsort: ordena arestas por peso crescente. */
+static int comparar_arestas(const void *a, const void *b) {
+    const ArestaKruskal *x = (const ArestaKruskal *) a;
+    const ArestaKruskal *y = (const ArestaKruskal *) b;
+    if (x->custo < y->custo) return -1;
+    if (x->custo > y->custo) return 1;
+    return 0;
+}
+
+/* Encontra o representante do conjunto, usando compressao de caminho. */
+static int conjuntos_encontrar(int pai[], int x) {
+    if (pai[x] != x)
+        pai[x] = conjuntos_encontrar(pai, pai[x]);
+    return pai[x];
+}
+
+/* Une dois conjuntos usando rank (altura aproximada). */
+static void conjuntos_unir(int pai[], int rank[], int a, int b) {
+    a = conjuntos_encontrar(pai, a);
+    b = conjuntos_encontrar(pai, b);
+    if (a == b) return;
+
+    if (rank[a] < rank[b]) {
+        pai[a] = b;
+    } else if (rank[a] > rank[b]) {
+        pai[b] = a;
+    } else {
+        pai[b] = a;
+        rank[a]++;
+    }
+}
+
+/*
+ * KRUSKAL:
+ * 1. Reune cada aresta nao direcionada uma unica vez (origem < destino).
+ * 2. Ordena as arestas por peso crescente.
+ * 3. Percorre nessa ordem e aceita uma aresta se ela unir componentes
+ *    diferentes. Union-Find impede a formacao de ciclos.
+ *
+ * Complexidade: O(E log E), dominada pela ordenacao.
+ * Espaco auxiliar: O(V + E).
+ */
+bool grafo_lista_kruskal(const GrafoLista *G,
+                         int origem[], int destino[], int custo[],
+                         int *qtd, long long *peso_total) {
+    ArestaKruskal *arestas;
+    int *pai, *rank;
+    int total_arestas = 0, k = 0, v;
+    int selecionadas = 0;
+    long long soma = 0;
+    bool conexo;
+
+    if (qtd != NULL) *qtd = 0;
+    if (peso_total != NULL) *peso_total = 0;
+    if (G == NULL || qtd == NULL || peso_total == NULL ||
+        (G->V > 1 && (origem == NULL || destino == NULL || custo == NULL)))
+        return false;
+
+    /* Conta cada aresta nao direcionada uma vez. Lacos nao ajudam na AGM. */
+    for (v = 0; v < G->V; v++) {
+        GrafoNo *a;
+        for (a = G->adj[v]; a != NULL; a = a->prox)
+            if (v < a->destino) total_arestas++;
+    }
+
+    arestas = total_arestas > 0
+        ? (ArestaKruskal *) malloc((int) total_arestas * sizeof(ArestaKruskal))
+        : NULL;
+    pai = (int *) malloc((int) G->V * sizeof(int));
+    rank = (int *) calloc((int) G->V, sizeof(int));
+    if ((total_arestas > 0 && arestas == NULL) || pai == NULL || rank == NULL) {
+        free(arestas);
+        free(pai);
+        free(rank);
+        return false;
+    }
+
+    for (v = 0; v < G->V; v++) {
+        GrafoNo *a;
+        pai[v] = v;
+        for (a = G->adj[v]; a != NULL; a = a->prox) {
+            if (v < a->destino) {
+                arestas[k].origem = v;
+                arestas[k].destino = a->destino;
+                arestas[k].custo = a->custo;
+                k++;
+            }
+        }
+    }
+
+    qsort(arestas, (int) total_arestas, sizeof(ArestaKruskal),
+          comparar_arestas);
+
+    for (k = 0; k < total_arestas && selecionadas < G->V - 1; k++) {
+        int u = arestas[k].origem;
+        int w = arestas[k].destino;
+
+        if (conjuntos_encontrar(pai, u) != conjuntos_encontrar(pai, w)) {
+            conjuntos_unir(pai, rank, u, w);
+            origem[selecionadas] = u;
+            destino[selecionadas] = w;
+            custo[selecionadas] = arestas[k].custo;
+            soma += arestas[k].custo;
+            selecionadas++;
+        }
+    }
+
+    conexo = (selecionadas == G->V - 1);
+    *qtd = selecionadas;
+    *peso_total = soma;
+
+    free(arestas);
+    free(pai);
+    free(rank);
+    return conexo;
+}
+
+/*
+ * PRIM:
+ * 1. Comeca por uma raiz (origem).
+ * 2. Mantem, para cada vertice ainda fora da AGM, o menor custo de uma aresta
+ *    que o conecta a algum vertice que ja esta dentro.
+ * 3. Extrai do heap o vertice com menor custo e adiciona sua aresta pai-v.
+ * 4. Atualiza os custos dos vizinhos.
+ *
+ * Reutiliza o MinHeap ja implementado para Dijkstra. Aqui a prioridade e o
+ * peso da aresta que conecta o vertice a arvore, nao a distancia de um caminho.
+ *
+ * Complexidade: O((V + E) log V) para lista de adjacencia + heap binario,
+ * considerando grafo simples. Espaco auxiliar: O(V + E) no heap com entradas
+ * repetidas e O(V) nos vetores.
+ */
+bool grafo_lista_prim(const GrafoLista *G, int origem_raiz,
+                      int origem[], int destino[], int custo[],
+                      int *qtd, long long *peso_total) {
+    long long *melhor;
+    int *pai;
+    bool *incluido;
+    MinHeap *heap;
+    int v, selecionadas = 0;
+    long long soma = 0;
+    bool conexo;
+
+    if (qtd != NULL) *qtd = 0;
+    if (peso_total != NULL) *peso_total = 0;
+    if (G == NULL || qtd == NULL || peso_total == NULL ||
+        origem_raiz < 0 || origem_raiz >= G->V ||
+        (G->V > 1 && (origem == NULL || destino == NULL || custo == NULL)))
+        return false;
+
+    melhor = (long long *) malloc((int) G->V * sizeof(long long));
+    pai = (int *) malloc((int) G->V * sizeof(int));
+    incluido = (bool *) calloc((int) G->V, sizeof(bool));
+    heap = heap_criar(G->V);
+    if (melhor == NULL || pai == NULL || incluido == NULL || heap == NULL) {
+        free(melhor);
+        free(pai);
+        free(incluido);
+        heap_liberar(&heap);
+        return false;
+    }
+
+    for (v = 0; v < G->V; v++) {
+        melhor[v] = LLONG_MAX;
+        pai[v] = -1;
+    }
+
+    melhor[origem_raiz] = 0;
+    if (!heap_inserir(heap, origem_raiz, 0)) {
+        free(melhor); free(pai); free(incluido); heap_liberar(&heap);
+        return false;
+    }
+
+    while (heap->tamanho > 0) {
+        HeapItem item;
+        GrafoNo *a;
+        if (!heap_remover_minimo(heap, &item)) break;
+        v = item.vertice;
+
+        /* Ignora entradas antigas e vertices ja incorporados. */
+        if (incluido[v] || item.distancia != melhor[v]) continue;
+        incluido[v] = true;
+
+        if (pai[v] != -1) {
+            origem[selecionadas] = pai[v];
+            destino[selecionadas] = v;
+            custo[selecionadas] = (int) melhor[v];
+            soma += melhor[v];
+            selecionadas++;
+        }
+
+        for (a = G->adj[v]; a != NULL; a = a->prox) {
+            int w = a->destino;
+            if (!incluido[w] && (long long) a->custo < melhor[w]) {
+                melhor[w] = a->custo;
+                pai[w] = v;
+                if (!heap_inserir(heap, w, melhor[w])) {
+                    free(melhor); free(pai); free(incluido); heap_liberar(&heap);
+                    return false;
+                }
+            }
+        }
+    }
+
+    conexo = (selecionadas == G->V - 1);
+    *qtd = selecionadas;
+    *peso_total = soma;
+
+    free(melhor);
+    free(pai);
+    free(incluido);
+    heap_liberar(&heap);
+    return conexo;
+}
+
+/* Imprime as arestas retornadas por Kruskal ou Prim. */
+void grafo_agm_imprimir(const int origem[], const int destino[],
+                        const int custo[], int qtd, long long peso_total) {
+    int i;
+    for (i = 0; i < qtd; i++)
+        printf("%d -- %d (peso %d)\n", origem[i], destino[i], custo[i]);
+    printf("Peso total: %lld\n", peso_total);
+}
