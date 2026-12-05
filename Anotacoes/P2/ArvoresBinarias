@@ -60,3 +60,30 @@ Nó *Seguinte(Nó *x){
     return x->pai;
     } 
 }
+void prefixa(Nó *raiz, int *primeiro) {//prefixa: raiz esquerda direira
+    if (raiz != NULL) {
+        imprimir(raiz->conteudo, primeiro);
+
+        prefixa(raiz->esq, primeiro);
+        prefixa(raiz->dir, primeiro);
+    }
+}
+
+void infixa(Nó *raiz, int *primeiro) {//infixa: Esquerda raiz direita
+    if (raiz != NULL) {
+        infixa(raiz->esq, primeiro);
+
+        imprimir(raiz->conteudo, primeiro);
+
+        infixa(raiz->dir, primeiro);
+    }
+}
+
+void posfixa(Nó *raiz, int *primeiro) { //posfixa: esquerda direita raiz
+    if (raiz != NULL) {
+        posfixa(raiz->esq, primeiro);
+        posfixa(raiz->dir, primeiro);
+
+        imprimir(raiz->conteudo, primeiro);
+    }
+}
