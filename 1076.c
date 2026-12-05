@@ -4,6 +4,7 @@ Disciplina  : Algoritmo e Estrutura de Dados 2026S1
 Nome        : Fabrício Ribeiro Uchida
 Linguagem   : C
 Problema    : https://judge.beecrowd.com/pt/problems/view/1076
+Data        : 05/12/2026
 Objetivo    : Percorrer um grafo utilizando busca em profundidade (DFS)
 Dificuldade : Perceber que tínhamos que contar a ida e volta e não só a ida
 Uso de IA   : Não foi utilizado
