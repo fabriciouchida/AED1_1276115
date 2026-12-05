@@ -183,12 +183,12 @@ void GRAPHdijkiastra(Graph G, int w[100][100], vertex s){
 
         visited[v] = true;
 
-        for (vertex u; u < G->V; ++u){
+        for (vertex u = 0; u < G->V; ++u){
 
             if(G->adj[v][u] == 1 && !visited[u]){
 
                 if(dist[v] + w[v][u] < dist[u]){
-                    dist[u] = dist[v] + w[u][v];
+                    dist[u] = dist[v] + w[v][u];
                 }
             }
         }
