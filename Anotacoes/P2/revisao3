@@ -1,0 +1,161 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <limits.h>
+#include <stddef.h>
+
+typedef struct GrafoMatriz{
+    int V;
+    int A;
+    int **adj;
+
+} *GrafoMatriz;
+
+GrafoMatriz grafo_criar(int V){
+    GrafoMatriz G;
+    if (V <= 0) return NULL;
+    G = (GrafoMatriz) malloc (sizeof(struct GrafoMatriz));
+    if (G == NULL) return NULL;
+    G->adj = (int **) malloc (V * sizeof(int*));
+    if(G->adj == NULL){
+        free(G);
+        return NULL;
+    }
+    G->V = V;
+    G->A = 0;
+    for (int i = 0; i < V; i++){
+        G->adj[i] = (int *) calloc (V, sizeof(int));
+        if(G->adj[i] == NULL){
+            for(int f = 0; f < i; ++f){
+                free(G->adj[f]);
+            }
+            free(G->adj);
+            free(G);
+            return NULL;
+        }
+    }
+    return G;
+}
+
+void GraphInsertArc(GrafoMatriz G, int v, int w){
+    if(G->adj[v][w] == 0){
+        G->adj[v][w]=1;
+        G->A++;
+    }
+}
+void GraphRemoveArc(GrafoMatriz G, int v, int w){
+    if(G->adj[v][w] == 1){
+        G->adj[v][w] = 0;
+        G->A--;
+    }
+}
+void GraphShow (GrafoMatriz G){
+    for (int v = 0; v < G->V; ++v){
+        printf("%d: ", v);
+        for(int w= 0; w < G->V; ++w){
+            if(G->adj[v][w] == 1) printf("%d ", w);
+        }
+    }
+    printf("\n");
+}
+
+int visited[100];
+void reachR(GrafoMatriz G, int v);
+int GraphReach(GrafoMatriz G, int s, int t){
+    if (s < 0 || s >= G->V || t < 0 || t >= G->V) return 0;
+    for (int i = 0; i < G->V; i++){
+        visited[i] = 0;
+    }
+    reachR(G, s);
+    if (visited[t] == 0) return 0;
+    else return 1;
+}
+void reachR(GrafoMatriz G, int v){
+    visited[v] = 1;
+    for(int w = 0; w < G->V; ++w){
+        if (G->adj[v][w] == 1 && visited[w] == 0){
+            reachR(G, w);
+        }
+    }
+}
+
+int cnt;
+int pre[100];
+
+void dfsR(GrafoMatriz G, int v){
+    pre[v] = cnt++;
+    for(int i = 0; i < G->V; ++i){
+        if(G->adj[v][i] && pre[i] == -1){
+            dfsR(G, i);
+        }
+    }
+}
+
+void GraphDfs(GrafoMatriz G){
+    cnt = 0;
+    for (int w = 0; w < G->V; ++w){
+        pre[w] = -1;
+    }
+    for(int w = 0; w < G->V; ++w){
+        if (pre[w] == -1) dfsR(G, w);
+    }
+}
+
+void GraphBfs(GrafoMatriz G){
+    int fila[G->V];
+    cnt = 0;
+    for (int i = 0; i < G->V; i++){
+        pre[i] = -1;
+    }
+    for (int v = 0; v < G->V; v++){
+        if (pre[v] == -1){
+            int ini = 0;
+            int fim = 0;
+            pre[v] = cnt++;
+            fila[fim++] = v;
+            while (ini<fim){
+                int v = fila[ini++];
+                for (int w = 0; w < G->V; ++w){
+                    if (G->adj[v][w] == 1 && pre[w] == -1){
+                        pre[w] = cnt++;
+                        fila[fim++] = w;
+                    }
+                }
+            }
+        }
+    }
+}
+
+int* GraphDijkstra(GrafoMatriz G, int w[100][100], int s){
+    int *dist;
+    if (s < 0 || s >= G->V) return NULL;
+
+    dist = (int *) malloc(G->V * sizeof(int));
+    if (dist == NULL) return NULL;
+
+    int visitado[G->V];
+    for (int v = 0; v < G->V; ++v){
+        visitado[v] = 0;
+        dist[v] = INT_MAX;
+    }
+    dist[s] = 0;
+    for (int i = 0; i < G->V; ++i){
+        int v = -1;
+        for (int u = 0; u < G->V; ++u){
+            if(!visitado[u] && (v == -1 || dist[u]<dist[v]))
+                v = u;
+        }
+        if(v == -1 || dist[v] == INT_MAX){
+            break;
+        }
+        visitado[v] = 1;
+        for(int u = 0; u < G->V; ++u){
+            if(G->adj[v][u] && !visitado[u] &&
+               dist[v] != INT_MAX &&
+               w[v][u] < INT_MAX - dist[v] &&
+               dist[v]+w[v][u] < dist[u]){
+                dist[u] = dist[v]+w[v][u];
+            }
+        }
+    }
+    return dist;
+}

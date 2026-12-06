@@ -1,0 +1,168 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct ArvoreNo{
+    int chave;
+    int conteudo;
+    struct ArvoreNo *pai;
+    struct ArvoreNo *esq;
+    struct ArvoreNo *dir;
+} ArvoreNo;
+
+typedef ArvoreNo *Arvore;
+
+Arvore arvore_criar_no(int chave, int conteudo){
+    Arvore novo = (Arvore) malloc(sizeof(ArvoreNo));
+    if(novo == NULL) return NULL;
+    novo->chave = chave;
+    novo->conteudo = conteudo;
+    novo->dir = novo->pai = novo->esq = NULL;
+    return novo;
+}
+
+Arvore abb_buscar(Arvore R, int chave){
+    if(R == NULL || R->chave == chave)return R;
+    if(chave < R->chave) return abb_buscar(R->esq, chave);
+    else return abb_buscar(R->dir, chave);
+}
+
+Arvore abb_buscarIterativa(Arvore R, int chave){
+    while (R != NULL && R->chave != chave){
+        if(chave < R->chave) R = R->esq;
+        else R = R->dir;
+    }
+    return R;
+}
+
+Arvore abb_inserir (Arvore r, int chave, int conteudo){
+    Arvore novo = arvore_criar_no(chave, conteudo);
+    Arvore p = r, pai = NULL;
+    if (novo == NULL) return r;
+    while (p != NULL){
+        pai = p;
+        if (chave < p->chave) p = p->esq;
+        else p = p->dir;
+    }
+    novo->pai = pai;
+    if(pai == NULL)return novo;
+    if(chave<pai->chave) pai->esq = novo;
+    else pai->dir = novo;
+    return r;
+}
+
+Arvore abb_minimo(Arvore r){
+    if (r == NULL) return NULL;
+    while (r->esq != NULL) r = r->esq;
+    return r;
+}
+
+Arvore abb_maximo(Arvore r){
+    if (r == NULL) return NULL;
+    while (r->dir != NULL) r = r->dir;
+    return r;
+}
+
+Arvore abb_sucessor(Arvore x){
+    Arvore y;
+    if(x == NULL) return NULL;
+    if(x->dir != NULL) return abb_minimo(x->dir);
+    y = x->pai;
+    while (y != NULL && x == y->dir){
+        x = y;
+        y = y->pai;
+    }
+    return y;
+}   
+
+Arvore abb_antecede(Arvore x){
+    Arvore y;
+    if(x == NULL) return NULL;
+    if(x->esq != NULL) return abb_maximo(x->esq);
+    y = x->pai;
+    while (y != NULL && x == y->esq){
+        x = y;
+        y = y->pai;
+    }
+    return y;
+}
+
+void abb_transplantar(Arvore *raiz, Arvore u, Arvore v){
+    if(u->pai == NULL) *raiz = v;
+    else if(u == u->pai->esq) u->pai->esq = v;
+    else u->pai->dir = v;
+    if(v != NULL) v->pai = u->pai;
+}
+
+Arvore abb_remover(Arvore r, int chave){
+    Arvore z = abb_buscar(r, chave), y;
+    if(z == NULL) return z;
+    if(z->esq == NULL){
+        abb_transplantar(&r, z, z->dir);
+    }
+    else if(z->dir == NULL){
+        abb_transplantar(&r, z, z->esq);
+    }
+    else{
+        y = abb_minimo(z->dir);
+        if(y->pai != z){
+            abb_transplantar (&r, y, y->dir);
+            y->dir = z->dir;
+            y->dir->pai = y;
+        }
+        abb_transplantar (&r, z, y);
+        y->esq = z->esq;
+        y->esq->pai=y;
+    }
+    free(z);
+    return r;
+}
+
+void arvore_prefixa(Arvore r){
+    if(r == NULL) return NULL;
+    printf("%d ", r->chave);
+    arvore_prefixa(r->esq);
+    arvore_prefixa(r->dir);
+}
+
+void arvore_infixa(Arvore r){
+    if(r == NULL) return NULL;
+    arvore_infixa(r->esq);
+    printf("%d ", r->chave);
+    arvore_infixa(r->dir);
+}
+
+void arvore_posfixa(Arvore r){
+    if(r == NULL) return NULL;
+    arvore_posfixa(r->esq);
+    arvore_posfixa(r->dir);
+    printf("%d ", r->chave);
+}
+
+int arvoreAltura(Arvore r){
+    if (r == NULL) return -1;
+    int he, hd, hM;
+    he = arvoreAltura(r->esq);
+    hd = arvoreAltura(r->dir);
+    if (he > hd) hM = he;
+    else hM = hd;
+    return hM +1;
+}
+
+int arvore_contar_nos(Arvore r){
+    if(r == NULL)return 0;
+    return (arvore_contar_nos(r->esq) + arvore_contar_nos(r->dir) + 1);
+}
+
+int arvore_contar_folhas(Arvore r){
+    if(r == NULL)return 0;
+    if(r->esq == NULL && r->dir == NULL) return 1;
+    return arvore_contar_folhas(r->esq) + arvore_contar_folhas(r->dir);
+}
+
+void arvore_liberar (Arvore *r){
+    if (r == NULL || *r == NULL) return;
+    arvore_liberar (&(*r)->esq);
+    arvore_liberar (&(*r)->dir);
+    free(*r);
+    *r = NULL;
+}

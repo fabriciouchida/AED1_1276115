@@ -22,9 +22,9 @@ Graph GraphINIT(int v){
 }
 
 int **MATRIXint(int r, int c, int val){
-    int **m = (int*) malloc(r*sizeof(int));
+    int **m = (int**) malloc(r*sizeof(int*));
     for (vertex i = 0; i < r; i++){
-        m[i] = (int*) malloc(c*sizeof(int *));
+        m[i] = (int*) malloc(c*sizeof(int));
     }
     for (vertex j = 0; j < r; j++){
         for (vertex i = 0; i < c; i++){
