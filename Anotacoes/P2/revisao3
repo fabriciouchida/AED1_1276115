@@ -36,6 +36,15 @@ GrafoMatriz grafo_criar(int V){
     return G;
 }
 
+void grafo_liberar(GrafoMatriz G){
+    if (G == NULL) return;
+    for (int i = 0; i < G->V; ++i){
+        free(G->adj[i]);
+    }
+    free(G->adj);
+    free(G);
+}
+
 void GraphInsertArc(GrafoMatriz G, int v, int w){
     if(G->adj[v][w] == 0){
         G->adj[v][w]=1;
