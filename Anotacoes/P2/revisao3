@@ -46,12 +46,16 @@ void grafo_liberar(GrafoMatriz G){
 }
 
 void GraphInsertArc(GrafoMatriz G, int v, int w){
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V)
+        return;
     if(G->adj[v][w] == 0){
         G->adj[v][w]=1;
         G->A++;
     }
 }
 void GraphRemoveArc(GrafoMatriz G, int v, int w){
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V)
+        return;
     if(G->adj[v][w] == 1){
         G->adj[v][w] = 0;
         G->A--;
@@ -63,14 +67,15 @@ void GraphShow (GrafoMatriz G){
         for(int w= 0; w < G->V; ++w){
             if(G->adj[v][w] == 1) printf("%d ", w);
         }
+        printf("\n");
     }
-    printf("\n");
 }
 
 int visited[100];
 void reachR(GrafoMatriz G, int v);
 int GraphReach(GrafoMatriz G, int s, int t){
     if (s < 0 || s >= G->V || t < 0 || t >= G->V) return 0;
+    if (G == NULL) return 0;
     for (int i = 0; i < G->V; i++){
         visited[i] = 0;
     }
