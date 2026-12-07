@@ -127,9 +127,9 @@ void GraphBfs(GrafoMatriz G){
             pre[v] = cnt++;
             fila[fim++] = v;
             while (ini<fim){
-                int v = fila[ini++];
+                int a = fila[ini++];
                 for (int w = 0; w < G->V; ++w){
-                    if (G->adj[v][w] == 1 && pre[w] == -1){
+                    if (G->adj[a][w] == 1 && pre[w] == -1){
                         pre[w] = cnt++;
                         fila[fim++] = w;
                     }
@@ -165,7 +165,6 @@ int* GraphDijkstra(GrafoMatriz G, int w[100][100], int s){
         for(int u = 0; u < G->V; ++u){
             if(G->adj[v][u] && !visitado[u] &&
                dist[v] != INT_MAX &&
-               w[v][u] < INT_MAX - dist[v] &&
                dist[v]+w[v][u] < dist[u]){
                 dist[u] = dist[v]+w[v][u];
             }
