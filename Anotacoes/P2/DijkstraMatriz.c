@@ -49,7 +49,7 @@ void GRAPHdijkstra(Graph G, int w[100][100], vertex s){
     for(vertex i = 0; i < G->V; i++){
         vertex v = dijkstraFindClosestUnvisited(G->V, dist, visited);
 
-        // Encerra quando nao ha vertices restantes ou os restantes sao inalcançaveis.
+        // Encerra quando nao ha vertices restantes ou os restantes sao inalcancaveis.
         if(v == -1 || dist[v] == INT_MAX)
             break;
 
