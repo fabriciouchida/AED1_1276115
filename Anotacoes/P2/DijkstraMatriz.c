@@ -1,3 +1,17 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <limits.h>
+#include <stdbool.h>
+
+#define vertex int
+typedef struct GrafoM{
+    int V;
+    int A;
+    int **adj;
+} *Graph;
+
+
+
 // Prepara as distancias como infinitas e todos os vertices como nao visitados.
 static void dijkstraInitialize(vertex count, int dist[], bool visited[]){
     for(vertex v = 0; v < count; v++){

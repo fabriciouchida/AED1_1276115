@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <stdbool.h>
 
 #define vertex int
-static int visited[100];
+
+typedef struct node *link;
 
 typedef struct graph{
     int V;
@@ -11,207 +13,182 @@ typedef struct graph{
     link *adj;
 } *Graph; 
 
-typedef struct node *link;
-
 struct node{
     vertex w;
     int custo;
     link next;
 };
 
-link NEWnode (vertex v, link next){
+static link NEWnode(vertex v, int custo, link next){
     link a = malloc(sizeof(struct node));
+    if (a == NULL)
+        return NULL;
+
     a->w = v;
+    a->custo = custo;
     a->next = next;
     return a;
 }
 
-Graph GRAPHinit( int V){
+Graph GRAPHinit(int V){
+    if (V <= 0)
+        return NULL;
+
     Graph G = malloc(sizeof(*G));
+    if (G == NULL)
+        return NULL;
+
     G->V = V;
     G->A = 0;
-    G->adj = malloc(V*sizeof(link));
-    for(vertex w = 0; w < V; ++w){
-        G->adj[w] = NULL;
+    G->adj = calloc((size_t)V, sizeof(*G->adj));
+    if (G->adj == NULL) {
+        free(G);
+        return NULL;
     }
+
     return G;
 }
 
-void GRAPHinsertArc(Graph G, vertex v, vertex w){
-    for(link a = G->adj[v]; a != NULL; a = a->next){
-        if(a->w == w)return;
+bool GRAPHinsertArcCost(Graph G, vertex v, vertex w, int custo){
+    if (G == NULL || v < 0 || v >= G->V || w < 0 || w >= G->V || custo < 0)
+        return false;
+
+    for (link a = G->adj[v]; a != NULL; a = a->next) {
+        if (a->w == w) {
+            a->custo = custo;
+            return true;
+        }
     }
-    G->adj[v] = NEWnode(w,G->adj[v]);
+
+    link a = NEWnode(w, custo, G->adj[v]);
+    if (a == NULL)
+        return false;
+
+    G->adj[v] = a;
     G->A++;
+    return true;
+}
+
+bool GRAPHinsertArc(Graph G, vertex v, vertex w){
+    return GRAPHinsertArcCost(G, v, w, 1);
+}
+
+static void reachR(Graph G, vertex v, bool visited[]){
+    visited[v] = true;
+    for (link a = G->adj[v]; a != NULL; a = a->next) {
+        if (!visited[a->w])
+            reachR(G, a->w, visited);
+    }
 }
 
 bool GRAPHreach(Graph G, vertex s, vertex t){
-    for (vertex v = 0; v < G->V; ++v){
-        visited[v] = 0;
-    }
-    reachR(G, s);
-    if (visited[t] == 0) return false;
-    else return true;
+    if (G == NULL || s < 0 || s >= G->V || t < 0 || t >= G->V)
+        return false;
+
+    bool visited[G->V];
+    for (vertex v = 0; v < G->V; ++v)
+        visited[v] = false;
+
+    reachR(G, s, visited);
+    return visited[t];
 }
 
-void reachR(Graph G, vertex v ){
-    visited[v] = 1;
-    for (link a = G->adj[v]; a != NULL; a = a->next)
-        if(visited[a->w] == 0) reachR(G, a->w);
-}
-
-static int cnt;
-int pre[100];
-
-void GRAPHdfs(Graph G){
-    cnt = 0;
-    for (vertex w = 0; w < G->V; ++w){
-        pre[w] = -1;
-    }
-    for (vertex v = 0; v < G->V; ++v){
-        if (pre[v] == -1)
-        dfsR(G, v);
+static void dfsR(Graph G, vertex v, int pre[], int *cnt){
+    pre[v] = (*cnt)++;
+    for (link a = G->adj[v]; a != NULL; a = a->next) {
+        if (pre[a->w] == -1)
+            dfsR(G, a->w, pre, cnt);
     }
 }
 
-static void dfsR(Graph G, vertex v){
-    pre[v] = cnt++;
-    for (link a = G->adj[v]; a != NULL; a = a->next){
-        vertex w = a->w;
-        if (pre[w] == -1){
-            dfsR(G, w);
-        }
-    }
-}
-
-typedef struct filaNo {
-    int v;
-    struct filaNo *prox;
-} FilaNo;
-
-typedef struct {
-    FilaNo *ini;
-    FilaNo *fim;
-} Fila;
-
-void enfileira(Fila *f, int v) {
-    FilaNo *novo = malloc(sizeof *novo);
-    novo->v = v;
-    novo->prox = NULL;
-
-    if (f->fim == NULL)
-        f->ini = novo;
-    else
-        f->fim->prox = novo;
-
-    f->fim = novo;
-}
-
-int desenfileira(Fila *f) {
-    FilaNo *removido = f->ini;
-    int v = removido->v;
-
-    f->ini = removido->prox;
-    if (f->ini == NULL)
-        f->fim = NULL;
-
-    free(removido);
-    return v;
-}
-
-void bfsR(Graph G, Fila *f, bool visitado[]) {
-    if (f->ini == NULL)
+void GRAPHdfs(Graph G, int pre[]){
+    if (G == NULL || pre == NULL)
         return;
 
-    int v = desenfileira(f);
-    printf("%d ", v);
-
-    for (link a = G->adj[v]; a != NULL; a = a->next) {
-        int w = a->w;
-
-        if (!visitado[w]) {
-            visitado[w] = true;  // marcar ao enfileirar evita duplicatas
-            enfileira(f, w);
-        }
+    int cnt = 0;
+    for (vertex w = 0; w < G->V; ++w)
+        pre[w] = -1;
+    for (vertex v = 0; v < G->V; ++v) {
+        if (pre[v] == -1)
+            dfsR(G, v, pre, &cnt);
     }
-
-    bfsR(G, f, visitado);
 }
 
 void GRAPHbfs(Graph G, int origem) {
-    bool visitado[G->V];  // requer C99 ou posterior
-    for (int v = 0; v < G->V; v++)
+    if (G == NULL || origem < 0 || origem >= G->V)
+        return;
+
+    bool visitado[G->V];
+    int fila[G->V];
+    for (vertex v = 0; v < G->V; v++)
         visitado[v] = false;
 
-    Fila f = {NULL, NULL};
+    int inicio = 0;
+    int fim = 0;
     visitado[origem] = true;
-    enfileira(&f, origem);
+    fila[fim++] = origem;
 
-    //bfsR(G, &f, visitado);
-    while (f.ini != NULL){
-        int v = desenfileira(&f);
-        printf("%d", f);
-
-        for (link a = G->adj[v]; a != NULL; a->next){
+    while (inicio < fim) {
+        int v = fila[inicio++];
+        printf("%d ", v);
+        for (link a = G->adj[v]; a != NULL; a = a->next) {
             int w = a->w;
-
-            if(!visitado[w]){
+            if (!visitado[w]) {
                 visitado[w] = true;
-                enfileira(&f, w);
+                fila[fim++] = w;
             }
         }
     }
+    printf("\n");
 }
 
-int menorDistancia(int dist[], bool visitado[], int V){
-
+static int menorDistancia(const int dist[], const bool visitado[], int V){
     int menor = INT_MAX;
     int indice = -1;
 
     for (int v = 0; v < V; v++){
-        menor = dist[v];
-        indice = v;
+        if (!visitado[v] && dist[v] < menor) {
+            menor = dist[v];
+            indice = v;
+        }
     }
 
     return indice;
 }
 
-void Djikiastra(Graph G, int origem){
-    int dist[G->V];
-    int pai[G->V];
+bool GRAPHdijkstra(Graph G, int origem, int dist[], int pai[]){
+    if (G == NULL || origem < 0 || origem >= G->V ||
+        dist == NULL || pai == NULL)
+        return false;
 
     bool visitado[G->V];
-
-    for(int v = 0; v < G->V; v++){
+    for (int v = 0; v < G->V; v++) {
         dist[v] = INT_MAX;
         pai[v] = -1;
         visitado[v] = false;
-
     }
-
     dist[origem] = 0;
 
-    for(int i = 0; i < G->V; i++){
-        int v = menorDistancia(dist[v],visitado,G->V);
-        if (v = -1){
+    for (int i = 0; i < G->V; i++) {
+        int v = menorDistancia(dist, visitado, G->V);
+        if (v == -1)
             break;
-        }
         visitado[v] = true;
 
-        for(link a = G->adj[v]; a != NULL; a = a->next){
+        for (link a = G->adj[v]; a != NULL; a = a->next) {
             int w = a->w;
             int custo = a->custo;
-
-            if(!visitado[v] && dist != INT_MAX && dist[v] + custo < dist[w]){
+            if (!visitado[w] && dist[v] != INT_MAX &&
+                dist[v] <= INT_MAX - custo &&
+                dist[v] + custo < dist[w]) {
                 dist[w] = dist[v] + custo;
                 pai[w] = v;
             }
         }
     }
-     
+
+    return true;
 }
-
-
 /*prova:
     Grafos
     Arvores
