@@ -1397,3 +1397,34 @@ void grafo_agm_imprimir(const int origem[], const int destino[],
         printf("%d -- %d (peso %d)\n", origem[i], destino[i], custo[i]);
     printf("Peso total: %lld\n", peso_total);
 }
+
+void liberarMatriz(int ***m, int l){
+    if(m == NULL || *m == NULL) return;
+    for(int i = 0; i < l; ++i){
+        free((*m)[i]);
+    }
+    free(*m);
+    *m = NULL;
+}
+
+int **CriaMatriz(int l, int c, int v){
+    if(l <= 0 || c <= 0) return NULL;
+    int **m = (int **) malloc (l * sizeof(int *));
+    if (m == NULL) return NULL;
+    for (int i = 0; i < l; i++){
+        m[i] = (int *) malloc (c * sizeof(int));
+        if(m[i] == NULL){
+            for (int f = 0; f < i; f++){
+                free(m[f]);
+            }
+            free(m);
+            return NULL;
+        }   
+    }
+    for (int i = 0; i < l; i++){
+        for (int j = 0; j < c; j++){
+            m[i][j] = v;
+        }
+    }
+    return m;
+}
